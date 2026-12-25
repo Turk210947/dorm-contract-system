@@ -9,7 +9,79 @@ var SERVICE_NAME = 'DormContractGAS';
 var SERVICE_VERSION = '1.0.0';
 
 /**
- * Wrap any payload into a GAS ContentService JSON TextOutput.
+ * Parse JSON body strictly first; if that fails and rawBody contains "contract_history",
+ * safely parse keys before "contract_history" and extract the trailing raw string value
+ * up to the closing quote before the final "}" so raw newlines/quotes from Botnoi's
+ * Collect Historical Messages To Parameter never cause 400 Invalid JSON.
+ * @param {string} rawBody
+ * @returns {Object}
+ */
+function parseLooseJsonBody_(rawBody) {
+  var text = String(rawBody || '');
+  try {
+    return JSON.parse(text);
+  } catch (strictErr) {
+    if (text.indexOf('"contract_history"') === -1) {
+      throw strictErr;
+    }
+
+    var keyMatch = /"contract_history"\s*:\s*"/.exec(text);
+    if (!keyMatch) {
+      throw strictErr;
+    }
+
+    var keyStart = keyMatch.index;
+    var valueStart = keyStart + keyMatch[0].length;
+    var lastBraceIdx = text.lastIndexOf('}');
+    if (lastBraceIdx <= valueStart) {
+      throw strictErr;
+    }
+
+    // Walk backwards from final '}' to locate the closing quote of contract_history
+    var cursor = lastBraceIdx - 1;
+    while (cursor >= valueStart && /\s/.test(text.charAt(cursor))) {
+      cursor--;
+    }
+    if (cursor >= valueStart && text.charAt(cursor) === ',') {
+      cursor--;
+      while (cursor >= valueStart && /\s/.test(text.charAt(cursor))) {
+        cursor--;
+      }
+    }
+    if (cursor < valueStart || text.charAt(cursor) !== '"') {
+      throw strictErr;
+    }
+
+    var rawHistory = text.substring(valueStart, cursor);
+    // Unescape common JSON escape sequences in a single pass so literal newlines/quotes survive
+    var decodedHistory = rawHistory.replace(/\\([nrt"\\])/g, function (_m, ch) {
+      if (ch === 'n') return '\n';
+      if (ch === 'r') return '\r';
+      if (ch === 't') return '\t';
+      if (ch === '"') return '"';
+      if (ch === '\\') return '\\';
+      return ch;
+    });
+
+    // Rebuild the prefix JSON object containing all keys before "contract_history"
+    var prefix = text.substring(0, keyStart).replace(/,\s*$/, '');
+    var obj;
+    if (/^\s*\{\s*$/.test(prefix)) {
+      obj = {};
+    } else {
+      obj = JSON.parse(prefix + '}');
+    }
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      throw strictErr;
+    }
+    obj.contract_history = decodedHistory;
+    return obj;
+  }
+}
+
+/**
+ * Wrap any payload into a GAS ContentService pure UTF-8 JSON TextOutput.
+ * Never wraps responses in line_payload or response_type: "object" (safe for &fmt=json).
  * @param {Object} body
  * @returns {GoogleAppsScript.Content.TextOutput}
  */
@@ -55,6 +127,16 @@ function doGet(e) {
   try {
     var params = (e && e.parameter) ? e.parameter : {};
     var action = String(params.action || 'health').trim();
+    // &fmt=json is always honored: doGet/doPost always emit pure UTF-8 JSON (never line_payload)
+    var fmt = String(params.fmt || 'json').trim().toLowerCase();
+    if (fmt && fmt !== 'json') {
+      return jsonResponse_({
+        ok: false,
+        status: 400,
+        error: 'Unsupported format: ' + fmt + ' (only fmt=json is supported)',
+        message: 'รองรับเฉพาะรูปแบบ JSON (fmt=json) เท่านั้น'
+      });
+    }
 
     if (action === 'health') {
       return jsonResponse_(buildHealthPayload_());
@@ -133,7 +215,7 @@ function doPost(e) {
 
     var body;
     try {
-      body = JSON.parse(rawBody);
+      body = parseLooseJsonBody_(rawBody);
     } catch (_parseErr) {
       return jsonResponse_({
         ok: false,
@@ -153,12 +235,25 @@ function doPost(e) {
     }
 
     var queryParams = (e && e.parameter) ? e.parameter : {};
+    var fmt = String(queryParams.fmt || body.fmt || 'json').trim().toLowerCase();
+    if (fmt && fmt !== 'json') {
+      return jsonResponse_({
+        ok: false,
+        status: 400,
+        error: 'Unsupported format: ' + fmt + ' (only fmt=json is supported)',
+        message: 'รองรับเฉพาะรูปแบบ JSON (fmt=json) เท่านั้น'
+      });
+    }
     action = String(body.action || '').trim();
     var sessionToken = body.sessionToken || '';
     var payload = body.payload !== undefined ? body.payload : {};
 
     // Support flat Botnoi webhook POST payload when action is omitted
-    if (!action && body.room_number !== undefined && body.national_id !== undefined) {
+    if (
+      !action &&
+      ((body.room_number !== undefined && body.national_id !== undefined) ||
+        body.contract_history !== undefined)
+    ) {
       action = 'botnoiCreateContract';
       payload = body;
     } else if (

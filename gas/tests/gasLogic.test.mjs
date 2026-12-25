@@ -1058,3 +1058,157 @@ test('7. purgeTestDataAdmin trashes private Drive files, deletes only matching t
   const purgeLogs = env.invokePost({ action: 'listPurgeLogsAdmin', sessionToken }).data;
   assert.equal(purgeLogs.length, 2);
 });
+
+test('8. Botnoi v6.46.0: loose-JSON parsing, null/placeholder cleanup, turn-boundary slicing, customer_id + p_image_url, ?gas= URL, PDPA decline reject, and fmt=json', () => {
+  const env = createGasMockEnv();
+  env.context.setupSystem();
+  env.context.setLineChannelAccessToken('line-token-v646');
+
+  const id1 = makeValidThaiId('150990123456');
+  const id2 = makeValidThaiId('110070012345');
+
+  // (a) Default WEB_APP_BASE_URL is now GitHub Pages URL; ?gas= omitted when GAS_WEB_APP_URL unset
+  const resNoGasUrl = env.invokePost({
+    action: 'botnoiCreateContract',
+    pdpa_consent: 'ยินยอม',
+    customer_id: 'CUST_V646_01',
+    prefix: 'นาย',
+    full_name: 'เอกชัย ทดสอบ',
+    national_id: id1,
+    phone: '0811111111',
+    email: 'null',
+    registered_address: '12 ต.สุเทพ อ.เมืองเชียงใหม่',
+    emergency_name: 'มารดา',
+    emergency_phone: '0822222222',
+    room_number: '101',
+    lease_months: 6,
+    start_date: '2570-01-01', // Buddhist Era 2570 -> 2027-01-01
+    p_image_url: '<<last_image_url>>', // unreplaced placeholder must clean to ''
+    last_image_url: 'undefined', // literal undefined must clean to ''
+    is_test_data: true,
+  }, { fmt: 'json' });
+  assert.equal(resNoGasUrl.ok, true);
+  assert.equal(resNoGasUrl.Result, 'Added');
+  assert.equal(resNoGasUrl.start_date, '2027-01-01');
+  assert.equal(resNoGasUrl.end_date, '2027-06-30');
+  assert.equal('line_payload' in resNoGasUrl, false);
+  assert.equal('response_type' in resNoGasUrl, false);
+  assert.equal(
+    resNoGasUrl.contract_url,
+    `https://turk210947.github.io/dorm-contract-system/#/contract/${resNoGasUrl.contract_token}`,
+  );
+
+  // (e) Set GAS_WEB_APP_URL -> signing URL includes ?gas=<encoded> before #/contract/
+  const gasExecUrl = 'https://script.google.com/macros/s/AKfycbTestDeploy/exec';
+  env.context.setGasWebAppUrl(gasExecUrl);
+
+  // (a) + (b) + (c) + (d): Raw multiline/quoted contract_history as LAST key (broken strict JSON)
+  // Contains an earlier completed contract DC-2026-0001 for room 101, followed by a second
+  // contract for room 202 with different name/ID/phone/date/image URL.
+  const rawLooseBody =
+    '{' +
+    '"action":"botnoiCreateContract",' +
+    '"customer_id":"CUST_BOTNOI_99",' +
+    '"p_image_url":"<<p_image_url>>",' +
+    '"last_image_url":"null",' +
+    '"pdpa_consent":"NULL",' +
+    '"national_id":"none",' +
+    '"room_number":"<<room>>",' +
+    '"is_test_data":true,' +
+    '"contract_history":"User: ยินยอม\n' +
+    'สร้างร่างสัญญาเช่าเรียบร้อยแล้ว\n' +
+    'เลขที่สัญญา: DC-2026-0001\n' +
+    'ห้องพัก: 101\n' +
+    'ค่าเช่า: 3200 บาท/เดือน\n' +
+    'ชื่อ-นามสกุล: ผู้เช่าคนเก่า\n' +
+    `เลขบัตรประชาชน: ${id1}\n` +
+    'เบอร์โทร: 0811111111\n' +
+    'รูปบัตร: https://cdn.example.com/old-card.png\n' +
+    'User: ต้องการทำสัญญาห้อง "202" ครับ\n' +
+    'ความยินยอม PDPA: ยินยอม\n' +
+    'คำนำหน้า: นางสาว\n' +
+    'ชื่อ-นามสกุล: กานดา ใหม่เอี่ยม\n' +
+    `เลขบัตรประชาชน: ${id2}\n` +
+    'เบอร์โทร: 0894445555\n' +
+    'อีเมล: kanda@example.com\n' +
+    'ที่อยู่ตามทะเบียนบ้าน: 88/8 ถ.นิมมานเหมินท์ "ซอย 9" เชียงใหม่\n' +
+    'ผู้ติดต่อฉุกเฉิน: สมพร ใหม่เอี่ยม\n' +
+    'เบอร์ฉุกเฉิน: 0867778888\n' +
+    'ห้องพัก: 202\n' +
+    'ระยะเวลาเช่า: 12 เดือน\n' +
+    'วันเริ่มสัญญา: 2570-02-01\n' +
+    'รูปบัตร: https://cdn.example.com/new-card-202.png"' +
+    '}';
+
+  // Confirm strict JSON.parse indeed rejects this raw multiline/quoted payload
+  assert.throws(() => JSON.parse(rawLooseBody));
+
+  const looseRes = env.invokePost(rawLooseBody, { fmt: 'json' });
+  assert.equal(looseRes.ok, true);
+  assert.equal(looseRes.Result, 'Added');
+  assert.equal(looseRes.contract_id, 'DC-2026-0002');
+  assert.equal(looseRes.room_number, '202');
+  assert.equal(looseRes.monthly_rent, 4800);
+  assert.equal(looseRes.start_date, '2027-02-01');
+  assert.equal(looseRes.end_date, '2028-01-31');
+  assert.equal(
+    looseRes.contract_url,
+    `https://turk210947.github.io/dorm-contract-system/?gas=${encodeURIComponent(gasExecUrl)}#/contract/${looseRes.contract_token}`,
+  );
+  assert.equal('line_payload' in looseRes, false);
+
+  // Verify customer_id & extracted fields saved accurately (never leaked old DC-2026-0001 fields)
+  const storedContracts = env.context.listContractsRaw_();
+  const c2 = storedContracts.find((c) => c.contract_id === 'DC-2026-0002');
+  assert.equal(c2.line_user_id, 'CUST_BOTNOI_99');
+  assert.equal(c2.full_name, 'กานดา ใหม่เอี่ยม');
+  assert.equal(c2.national_id, id2);
+  assert.equal(c2.phone, '0894445555');
+  assert.equal(c2.room_number, '202');
+  assert.equal(c2.email, 'kanda@example.com');
+  assert.ok(env.fetchCalls.some((call) => call.url === 'https://cdn.example.com/new-card-202.png'));
+
+  // (f) Direct p_image_url & customer_id + natural user turns extraction
+  const beforeDeclineCount = storedContracts.length;
+  const declineHistory = [
+    'User: ยินยอม',
+    'สร้างร่างสัญญาเช่าเรียบร้อยแล้ว',
+    'เลขที่สัญญา: DC-2026-0002',
+    'User: ขอเริ่มทำสัญญาใหม่',
+    'User: ยินยอม',
+    'User: เปลี่ยนใจแล้ว ไม่ยินยอมครับ',
+    `User: ${id2}`,
+    'User: 0894445555',
+    'User: ห้อง 301',
+  ].join('\n');
+  const declinedRes = env.invokePost({
+    action: 'botnoiCreateContract',
+    customer_id: 'CUST_DECLINE',
+    p_image_url: 'https://cdn.example.com/should-not-upload.png',
+    contract_history: declineHistory,
+  }, { fmt: 'json' });
+  assert.equal(declinedRes.ok, false);
+  assert.equal(declinedRes.Result, 'Error');
+  assert.equal(declinedRes.status, 400);
+  // Zero write guarantee
+  assert.equal(env.context.listContractsRaw_().length, beforeDeclineCount);
+
+  // Verify checkContractStatus accepts customer_id + &fmt=json
+  const statusByCust = env.invokeGet({
+    action: 'checkContractStatus',
+    customer_id: 'CUST_BOTNOI_99',
+    fmt: 'json',
+  });
+  assert.equal(statusByCust.ok, true);
+  assert.equal(statusByCust.found, true);
+  assert.equal(statusByCust.contract_id, 'DC-2026-0002');
+  assert.equal('line_payload' in statusByCust, false);
+
+  // Verify cleanBotnoiParam_ handles edge values directly
+  assert.equal(env.context.cleanBotnoiParam_('null'), '');
+  assert.equal(env.context.cleanBotnoiParam_('NULL'), '');
+  assert.equal(env.context.cleanBotnoiParam_('undefined'), '');
+  assert.equal(env.context.cleanBotnoiParam_('None'), '');
+  assert.equal(env.context.cleanBotnoiParam_('<<last_image_url>>'), '');
+  assert.equal(env.context.cleanBotnoiParam_('  ห้อง 201  '), 'ห้อง 201');
+});

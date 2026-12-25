@@ -45,6 +45,7 @@
 
 1. กลับไปที่ Apps Script Editor (`Setup.gs`) และรันฟังก์ชัน:
    - `setWebAppBaseUrl("https://<YOUR_DEPLOYED_WEB_APP_URL>")` *(ไม่ต้องมี `/` ปิดท้าย)*
+   - `setGasWebAppUrl("https://<YOUR_GAS_EXEC_URL>")` *(เพื่อให้ลิงก์ลงนามแนบ `?gas=<encoded>` เปิดใช้งานได้อัตโนมัติจากทุกอุปกรณ์)*
    - `setLineChannelAccessToken("<LONG_LIVED_CHANNEL_ACCESS_TOKEN>")` *(หากใช้ Botnoi ผ่าน LINE Messaging API)*
    - `setAdminPassword("<รหัสผ่านผู้ดูแลใหม่>")` *(สำหรับใช้งานจริง)*
 2. เปิดเว็บแอปที่ Deploy แล้ว -> เข้าหน้า `/#/admin/login` -> เข้าสู่ระบบ -> ไปที่แท็บ **"การเชื่อมต่อ GAS"**:
@@ -75,7 +76,7 @@
 | อาการที่พบ | สาเหตุที่เป็นไปได้ | วิธีแก้ไข |
 | :--- | :--- | :--- |
 | **CORS Error หรือ Failed to fetch ตอนเรียก GAS** | 1. ส่ง header `Content-Type: application/json` จากเบราว์เซอร์ ทำให้เกิด Preflight `OPTIONS` (ซึ่ง GAS ไม่รองรับ)<br>2. Deployment ตั้งค่า Access ไม่ใช่ `Anyone` | 1. ฝั่งเว็บแอป (`gasApi.ts`) ใช้ `POST` พร้อม `Content-Type: text/plain;charset=utf-8` และ `redirect: 'follow'` เท่านั้น<br>2. ตรวจ Deployment ให้เป็น `Who has access: Anyone` และ deploy เป็น **New version** |
-| **Botnoi ขึ้น error ตอน Test `Objects -> API`** | 1. ยังไม่ได้ใช้แพ็กเกจ SME (999 บาท/เดือน)<br>2. ลืมใส่ `action: "botnoiCreateContract"` หรือ URL ผิด<br>3. เลขบัตรทดสอบไม่ผ่าน mod-11 checksum | 1. ตรวจสิทธิ์แพ็กเกจ Botnoi<br>2. คัดลอก Body จาก `botnoi/webhook-contract.json` และใช้เลขบัตรจาก `integration-test-dataset.json`<br>3. ตรวจว่า Response Status = `200` และ `Result == "Added"` |
+| **Botnoi v6.46.0 ขึ้น error ตอน Test `Objects -> API`** | 1. ไม่ได้ต่อท้าย `&fmt=json` ใน URL<br>2. ไม่ได้วาง `contract_history` เป็น key สุดท้ายของ POST Body หรือไม่ได้กด `Beautify` ก่อน `RUN API`<br>3. ลืมใส่ `action: "botnoiCreateContract"` หรือเลขบัตรทดสอบไม่ผ่าน mod-11 checksum | 1. ต่อท้าย `&fmt=json` ทุก Endpoint เพื่อรับ Pure UTF-8 JSON<br>2. คัดลอก Body จาก `botnoi/webhook-contract.json` (ให้ `contract_history` อยู่ท้ายสุด) แล้วกด **`Beautify`** ก่อนทดสอบ `RUN API`<br>3. ตรวจว่า Response Status = `200` และ `Result == "Added"` |
 | **ฟอนต์ภาษาไทยใน PDF เพี้ยน / เป็นสี่เหลี่ยม / สระลอย** | 1. `html2canvas` ทำงานก่อน Google Font `Sarabun` โหลดเสร็จ<br>2. เครือข่ายบล็อก Google Fonts | รอ `document.fonts.ready` ก่อนจับภาพ และตรวจสอบว่าเบราว์เซอร์เข้าถึง `fonts.googleapis.com` ได้ (แนะนำใช้ Chrome/Safari เวอร์ชันล่าสุด) |
 | **ดาวน์โหลด PDF ใน LINE In-app Browser ไม่ได้** | ข้อจำกัดของ WebView ในแอป LINE บน iOS/Android บางรุ่น | เพิ่มพารามิเตอร์ `?openExternalBrowser=1` ท้ายลิงก์ (เช่น `https://host/?openExternalBrowser=1/#/contract/<token>`) หรือแนะนำผู้ใช้กดปุ่มจุดสามจุดมุมขวาบนแล้วเลือก **"เปิดในเบราว์เซอร์อื่น" (Safari / Chrome)** |
 | **รูปบัตร ปชช. จาก LINE ไม่ปรากฏใน Google Drive** | ยังไม่ได้ตั้งค่า `LINE_CHANNEL_ACCESS_TOKEN` ใน Script Properties ของ GAS | รันฟังก์ชัน `setLineChannelAccessToken("<TOKEN>")` ใน `Setup.gs` และตรวจสอบว่า Channel Access Token เป็นแบบ Long-lived และยังไม่ถูก Revoke |

@@ -1,0 +1,87 @@
+flowchart TD
+    %% =====================================================================
+    %% หอพักบ้านพุทธรักษา เชียงใหม่ (IS 662110063)
+    %% Botnoi SME Platform v6.46.0 — 5-Layer Unified AI_* Architecture
+    %% Secret-free / PII-free blueprint
+    %% =====================================================================
+
+    subgraph L1_Channels["Layer 1: Omnichannel Entry & UI"]
+        U_LINE["LINE OA\n<<p_channel>>=line\nRM_dorm_main (2500x1686)\nFX_* (<=30KB)"]
+        U_WEB["WebChat / Simulator\nText + QRP_* (<=20 chars)\nNatural Text Payloads"]
+        U_FB["Future Channels\nMessenger / IG / WhatsApp\nBase Layer Compatible"]
+        ENTRY["Entry Triggers:\nstart | เริ่มทำสัญญาเช่า\nเช็คห้องว่าง | ตรวจสอบสถานะสัญญา\nติดต่อผู้ดูแล | Default Fallback"]
+        U_LINE --> ENTRY
+        U_WEB --> ENTRY
+        U_FB --> ENTRY
+    end
+
+    subgraph L2_Routing["Layer 2: Wake Word & State Resets (Confidence 70%)"]
+        SM_URGENT["String Matching (Deterministic)\nเริ่มทำสัญญาเช่า | เช็คห้องว่าง\nตรวจสอบสถานะสัญญา | ติดต่อผู้ดูแล\nUrgent TH/EN keywords"]
+        MP_IMG["mp_image (Step 12 Photo)\n<!<<last_image_url>>|<<p_image_url>>!>\n(No history reset -> AI_Contract)"]
+        AD_INTENTS["AI Detection (AD_*)\nAD_dorm_info | AD_start_contract\nAD_check_rooms | AD_check_status\nAD_handoff_admin\n(Objects -> Intent redirect)"]
+        RESETS["Reset-Before-Entry Blocks\n<!<<contract_history>>|null!>\n<!<<last_image_url>>|null!>\n<!<<handoff_reason>>|null!>"]
+        FALLBACK["Default Fallback\nPolite TH/EN redirect\n+ QRP_Main_Menu (LAST)"]
+        ENTRY --> SM_URGENT
+        ENTRY --> MP_IMG
+        ENTRY --> AD_INTENTS
+        ENTRY --> FALLBACK
+        AD_INTENTS --> SM_URGENT
+        SM_URGENT --> RESETS
+    end
+
+    subgraph L3_Agents["Layer 3: Unified AI_* Agents (v6.46.0)"]
+        PERS["Shared Personality\nAuto-match TH/EN\nAnti-Greeting Mid-Flow\nGreetings Message = OFF\nExit Event = ON (short-reply safe)"]
+        G_PARAM["Global Parameters\nDorm_info (Fixed JSON)\ncontract_history | last_image_url\nhandoff_reason"]
+        AI_INFO["AI_Dorm_Info\nFAQ, Rules, Pricing\nCalls API_List_Rooms\n+ QRP_Main_Menu"]
+        AI_CONT["AI_Contract (Unified)\nCollect Historical Messages\n-> contract_history\nPDPA -> 12 Slots -> ID Image\nCalls API_Create_Contract"]
+        AI_STAT["AI_Contract_Status\nCalls API_Check_Status\nby <<customer_id>>\n+ QRP_Main_Menu"]
+        AI_HAND["AI_Handoff_Admin\nCollects handoff_reason\nDorm Contact + SLA\n+ QRP_Main_Menu"]
+        PERS -.-> AI_INFO
+        PERS -.-> AI_CONT
+        PERS -.-> AI_STAT
+        PERS -.-> AI_HAND
+        G_PARAM -.-> AI_INFO
+        G_PARAM -.-> AI_CONT
+        G_PARAM -.-> AI_HAND
+        RESETS --> AI_INFO
+        RESETS --> AI_CONT
+        RESETS --> AI_STAT
+        RESETS --> AI_HAND
+        MP_IMG --> AI_CONT
+    end
+
+    subgraph L4_APIs["Layer 4: API_* (&fmt=json) <-> GAS Web App Middleware"]
+        API_ROOMS["API_List_Rooms (GET)\n?action=listAvailableRooms\n&fmt=json (ASCII-only)"]
+        API_STATUS["API_Check_Status (GET)\n?action=checkContractStatus\n&customer_id=<<customer_id>>&fmt=json"]
+        API_CREATE["API_Create_Contract (POST)\nFlat UTF-8 JSON &fmt=json\n<<customer_id>>, <<p_image_url>>\ncontract_history LAST key"]
+        GAS_SEC["GAS Middleware (V8)\nparseLooseJsonBody_()\ncleanBotnoiParam_()\nTurn-boundary slicing (DC-YYYY-NNNN)\nmod-11 + Authoritative Pricing\nLockService + HMAC Admin Auth"]
+        SIGN_URL["Signing URL Builder\nWEB_APP_BASE_URL/?gas=<exec>\n#/contract/<token>\n(Auto-config multi-device)"]
+        AI_INFO --> API_ROOMS
+        AI_STAT --> API_STATUS
+        AI_CONT --> API_CREATE
+        API_ROOMS --> GAS_SEC
+        API_STATUS --> GAS_SEC
+        API_CREATE --> GAS_SEC
+        GAS_SEC --> SIGN_URL
+    end
+
+    subgraph L5_Data["Layer 5: Data Store, Private Vault & Signing Web App"]
+        SHEETS["Google Sheets (5 Tabs)\nDormSettings | Rooms (8)\nContracts (35 cols, masked ID)\nAuditLogs | TestPurgeLog"]
+        DRIVE["Private Google Drive\nID_Cards_Private & PDFs\nAccess.PRIVATE / Permission.NONE\nVIEW_ID_CARD Audit Log"]
+        WEBAPP["React Signing Web App\nGitHub Pages (?gas= auto-config)\nTenant Sign -> Admin Sign\nSHA-256 Integrity Hash + 2-page PDF"]
+        PURGE["PDPA Retention Hygiene\npurgeTestDataAdmin\n30-day scheduled trigger\nis_test_data=true only"]
+        GAS_SEC --> SHEETS
+        GAS_SEC --> DRIVE
+        SIGN_URL --> WEBAPP
+        WEBAPP --> GAS_SEC
+        PURGE --> SHEETS
+        PURGE --> DRIVE
+    end
+
+    subgraph L6_Journey["Layer 6: End-to-End Happy Path"]
+        J1["1. User taps เริ่มทำสัญญาเช่า"] --> J2["2. Reset vars + AI_Contract\nPDPA Consent (ยินยอม)"]
+        J2 --> J3["3. Collect 12 Slots + ID Photo\ninto contract_history"]
+        J3 --> J4["4. POST &fmt=json -> GAS\nPrivate Drive + Sheet Row"]
+        J4 --> J5["5. Return DC-YYYY-NNNN\n+ ?gas= Signing Link"]
+        J5 --> J6["6. Tenant E-Sign -> Admin\nCounter-Sign -> SHA-256 PDF"]
+    end

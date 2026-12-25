@@ -21,3 +21,6 @@ Thumbs.db
 *.log
 npm-debug.log*
 coverage/
+
+# Local IS defense deliverables (kept local-only)
+deliverables/

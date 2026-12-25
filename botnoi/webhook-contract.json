@@ -1,24 +1,48 @@
 {
-  "schema_version": "1.0.0",
-  "description": "สัญญาเชื่อมต่อ API (Webhook Contract) ระหว่าง Botnoi.AI SME Platform (Objects -> API) และ Google Apps Script Web App Middleware",
+  "schema_version": "2.0.0",
+  "platform_version": "Botnoi SME Platform v6.46.0 (Unified AI_* Architecture)",
+  "description": "สัญญาเชื่อมต่อ API (Webhook Contract) ระหว่าง Botnoi.AI SME Platform v6.46.0 (Unified AI_* + &fmt=json) และ Google Apps Script Web App Middleware",
   "base_url_placeholder": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec",
-  "gas_cors_and_redirect_note": "Botnoi เรียกจากฝั่ง Server-to-Server จึงไม่มีปัญหา CORS ของเบราว์เซอร์ แต่สำหรับคำขอ POST ให้ใช้ HTTP 302 redirect follow (มาตรฐานของ Apps Script Web App) และส่ง Content-Type: application/json หรือ text/plain",
-  "botnoi_api_verification_rule": "ตรวจสอบ Response Status Code ต้องเป็น 200 และรองรับผลลัพธ์ JSON ระดับบนสุดแบบแบน (Flat Top-Level JSON) เพื่อใช้งานตัวแปร <<Api_ชื่อออบเจกต์.field>> ได้โดยตรง",
+  "v646_invariants": [
+    "ทุก Endpoint ต่อท้ายด้วย &fmt=json และ GAS คืนค่า pure UTF-8 JSON เสมอ (ห้ามใช้ line_payload หรือ response_type: 'object')",
+    "GET ใช้เฉพาะ ASCII query params (เช่น customer_id, contract_id, action, fmt=json) เพื่อหลีกเลี่ยง URIError",
+    "POST ใช้ flat UTF-8 JSON body โดยวาง contract_history เป็น KEY สุดท้ายเสมอ",
+    "GAS ใช้ parseLooseJsonBody_() รองรับ raw newline/quote จาก Collect Historical Messages To Parameter",
+    "GAS ใช้ cleanBotnoiParam_() ล้างค่า 'null', 'undefined', 'none' และ '<<...>>' ที่ยังไม่ถูกแทนค่าเป็น ''",
+    "GAS ใช้ extractSlotsFromContractHistory_() ตัดข้อความหลัง DC-XXXX-XXXX หรือ 'สร้างร่างสัญญาเช่าเรียบร้อยแล้ว' ล่าสุด เพื่อกันข้อมูลสัญญาเก่าปน",
+    "ลิงก์ลงนามสร้างแบบ WEB_APP_BASE_URL/?gas=<encoded_exec_url>#/contract/<token> เมื่อตั้งค่า GAS_WEB_APP_URL ใน Script Properties"
+  ],
+  "gas_cors_and_redirect_note": "Botnoi เรียกจากฝั่ง Server-to-Server จึงไม่มีปัญหา CORS แต่สำหรับ POST ให้ติดตาม HTTP 302 redirect (มาตรฐาน GAS Web App) และส่ง Content-Type: application/json หรือ text/plain",
   "apis": {
-    "Api_เช็คห้องว่าง": {
-      "botnoi_object_name": "Api_เช็คห้องว่าง",
+    "API_List_Rooms": {
+      "botnoi_object_name": "API_List_Rooms",
+      "legacy_alias": "Api_เช็คห้องว่าง",
       "method": "GET",
-      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec?action=listAvailableRooms",
+      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec?action=listAvailableRooms&fmt=json",
       "headers": {
         "Accept": "application/json"
       },
       "query_params": {
-        "action": "listAvailableRooms"
+        "action": "listAvailableRooms",
+        "fmt": "json"
       },
       "expected_status": 200,
       "response_example": {
         "ok": true,
-        "count": 5,
+        "count": 6,
+        "data": [
+          {
+            "room_number": "101",
+            "floor": 1,
+            "room_type": "Standard พัดลม",
+            "monthly_rent": 3200,
+            "security_deposit": 3200,
+            "advance_rent": 3200,
+            "water_rate": 18,
+            "electric_rate": 7,
+            "status": "available"
+          }
+        ],
         "rooms": [
           {
             "room_number": "101",
@@ -32,24 +56,35 @@
             "status": "available"
           }
         ],
-        "reply_text": "ห้องว่างขณะนี้:\n- ห้อง 101 (ชั้น 1) ค่าเช่า 3,200 บาท/เดือน เงินประกัน 3,200 บาท"
+        "reply_text": "ห้องว่างขณะนี้ (6 ห้อง):\n- ห้อง 101 (ชั้น 1 Standard พัดลม) ค่าเช่า 3200 บาท/เดือน เงินประกัน 3200 บาท"
       },
       "botnoi_variables_exposed": [
-        "<<Api_เช็คห้องว่าง.ok>>",
-        "<<Api_เช็คห้องว่าง.count>>",
-        "<<Api_เช็คห้องว่าง.reply_text>>"
+        "<<API_List_Rooms.ok>>",
+        "<<API_List_Rooms.count>>",
+        "<<API_List_Rooms.reply_text>>"
       ]
     },
-    "Api_สร้างสัญญาเช่า": {
-      "botnoi_object_name": "Api_สร้างสัญญาเช่า",
+    "API_Create_Contract": {
+      "botnoi_object_name": "API_Create_Contract",
+      "legacy_alias": "Api_สร้างสัญญาเช่า",
       "method": "POST",
-      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec",
+      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec?fmt=json",
       "headers": {
         "Content-Type": "application/json"
       },
-      "request_body_template": {
+      "flat_v646_request_body_template": {
         "action": "botnoiCreateContract",
-        "webhook_secret": "<<BOTNOI_WEBHOOK_SECRET>>",
+        "webhook_secret": "<BOTNOI_WEBHOOK_SECRET>",
+        "customer_id": "<<customer_id>>",
+        "p_image_url": "<<p_image_url>>",
+        "last_image_url": "<<last_image_url>>",
+        "is_test_data": true,
+        "contract_history": "<<contract_history>>"
+      },
+      "important_key_order_rule": "MUST place contract_history as the LAST key in the JSON body!",
+      "legacy_structured_request_body_still_supported": {
+        "action": "botnoiCreateContract",
+        "webhook_secret": "<BOTNOI_WEBHOOK_SECRET>",
         "payload": {
           "pdpa_consent": "<<p_pdpa_consent>>",
           "line_user_id": "<<user_id>>",
@@ -68,31 +103,18 @@
           "is_test_data": true
         }
       },
-      "flat_request_body_alternative": {
-        "pdpa_consent": "<<p_pdpa_consent>>",
-        "line_user_id": "<<user_id>>",
-        "prefix": "<<p_prefix>>",
-        "full_name": "<<p_full_name>>",
-        "national_id": "<<p_national_id>>",
-        "phone": "<<p_phone>>",
-        "email": "<<p_email>>",
-        "registered_address": "<<p_registered_address>>",
-        "emergency_name": "<<p_emergency_name>>",
-        "emergency_phone": "<<p_emergency_phone>>",
-        "room_number": "<<p_room_number>>",
-        "lease_months": "<<p_lease_months>>",
-        "start_date": "<<p_start_date>>",
-        "id_card_image_url": "<<p_id_card_image>>",
-        "id_card_message_id": "<<message_id>>"
-      },
       "server_side_guarantees": [
-        "ตรวจสอบ pdpa_consent === true หรือ 'ยินยอม' ก่อนบันทึกข้อมูลทุกครั้ง",
-        "ตรวจสอบเลขบัตรประชาชน 13 หลักด้วยอัลกอริทึม mod-11 ของกรมการปกครอง",
-        "ดึงค่าเช่ารายเดือน เงินประกัน ค่าเช่าล่วงหน้า ค่าน้ำ และค่าไฟ จากแท็บ Rooms ฝั่งเซิร์ฟเวอร์เท่านั้น (ไม่เชื่อค่าจากไคลเอนต์)",
-        "คำนวณ end_date จาก start_date + lease_months - 1 วัน",
-        "บันทึกรูปบัตรประชาชนลง Private Google Drive (DriveApp.Access.PRIVATE, Permission.NONE)",
-        "ล็อกการเขียนแถวด้วย LockService.getScriptLock() เพื่อป้องกันเลขที่สัญญาซ้ำ",
-        "บันทึก Audit Log รายการ CREATE_CONTRACT_CHATBOT"
+        "ล้างค่า 'null', 'undefined', 'none' และ placeholder '<<...>>' ด้วย cleanBotnoiParam_()",
+        "แปลง raw newline/quote ใน contract_history อย่างปลอดภัยด้วย parseLooseJsonBody_()",
+        "ตัดบทสนทนาหลัง DC-XXXX-XXXX หรือ 'สร้างร่างสัญญาเช่าเรียบร้อยแล้ว' ล่าสุด กันข้อมูลเก่าปน",
+        "ระบุผู้ใช้งานจาก line_user_id || customer_id || user_id || 'botnoi-webchat'",
+        "ดึงรูปบัตรจาก id_card_image_url || p_image_url || last_image_url || image_url || extractedHistory.id_card_image_url",
+        "ปฏิเสธทันที (400) หากไม่มีความยินยอม PDPA หรือข้อความล่าสุดระบุ 'ไม่ยินยอม'/'decline' โดยไม่เขียนลง Sheet",
+        "ตรวจสอบเลขบัตรประชาชน 13 หลักด้วย mod-11 checksum และแปลงปี พ.ศ. 25xx -> ค.ศ. 25xx-543 อัตโนมัติ",
+        "ดึงค่าเช่ารายเดือน เงินประกัน ค่าน้ำ และค่าไฟ จากแท็บ Rooms ฝั่งเซิร์ฟเวอร์เท่านั้น",
+        "บันทึกรูปบัตรประชาชนลง Private Google Drive (Access.PRIVATE, Permission.NONE)",
+        "ล็อกการเขียนแถวด้วย LockService.getScriptLock() และบันทึก Audit Log รายการ CREATE_CONTRACT_CHATBOT",
+        "แนบ ?gas=<encoded_GAS_WEB_APP_URL> ใน contract_url เมื่อตั้งค่า GAS_WEB_APP_URL เพื่อให้เปิดลิงก์ลงนามได้จากทุกอุปกรณ์"
       ],
       "expected_status": 200,
       "response_example_success": {
@@ -100,70 +122,49 @@
         "ok": true,
         "contract_id": "DC-2026-0005",
         "contract_token": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
-        "contract_url": "https://<<WEB_APP_HOST>>/#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "contract_url": "https://turk210947.github.io/dorm-contract-system/?gas=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2F<<DEPLOYMENT_ID>>%2Fexec#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90",
         "room_number": "201",
         "monthly_rent": 4200,
         "security_deposit": 4200,
         "start_date": "2027-01-01",
         "end_date": "2027-12-31",
-        "reply_text": "สร้างร่างสัญญาเช่าเลขที่ DC-2026-0005 ห้อง 201 สำเร็จ กรุณากดลิงก์เพื่อตรวจสอบและลงนามอิเล็กทรอนิกส์"
+        "reply_text": "สร้างร่างสัญญาเช่าเรียบร้อยแล้ว\nเลขที่สัญญา: DC-2026-0005\nห้องพัก: 201\nค่าเช่า: 4200 บาท/เดือน\nเงินประกัน: 4200 บาท\nระยะเวลา: 2027-01-01 ถึง 2027-12-31\nกรุณาตรวจสอบและลงลายมือชื่อที่ลิงก์:\nhttps://turk210947.github.io/dorm-contract-system/?gas=...#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90"
       },
       "response_example_error": {
         "Result": "Error",
         "ok": false,
-        "contract_id": "",
-        "contract_token": "",
-        "contract_url": "",
-        "room_number": "201",
-        "monthly_rent": 0,
-        "security_deposit": 0,
-        "start_date": "",
-        "end_date": "",
-        "reply_text": "ไม่สามารถสร้างสัญญาได้: เลขประจำตัวประชาชนไม่ถูกต้อง",
-        "error": "INVALID_NATIONAL_ID"
-      },
-      "botnoi_variables_exposed": [
-        "<<Api_สร้างสัญญาเช่า.Result>>",
-        "<<Api_สร้างสัญญาเช่า.ok>>",
-        "<<Api_สร้างสัญญาเช่า.contract_id>>",
-        "<<Api_สร้างสัญญาเช่า.contract_token>>",
-        "<<Api_สร้างสัญญาเช่า.contract_url>>",
-        "<<Api_สร้างสัญญาเช่า.room_number>>",
-        "<<Api_สร้างสัญญาเช่า.monthly_rent>>",
-        "<<Api_สร้างสัญญาเช่า.security_deposit>>",
-        "<<Api_สร้างสัญญาเช่า.start_date>>",
-        "<<Api_สร้างสัญญาเช่า.end_date>>",
-        "<<Api_สร้างสัญญาเช่า.reply_text>>",
-        "<<Api_สร้างสัญญาเช่า.error>>"
-      ]
+        "status": 400,
+        "error": "จำเป็นต้องได้รับความยินยอม PDPA (pdpa_consent) ก่อนเก็บข้อมูลและสร้างสัญญาเช่า",
+        "message": "จำเป็นต้องได้รับความยินยอม PDPA (pdpa_consent) ก่อนเก็บข้อมูลและสร้างสัญญาเช่า",
+        "reply_text": "จำเป็นต้องได้รับความยินยอม PDPA (pdpa_consent) ก่อนเก็บข้อมูลและสร้างสัญญาเช่า"
+      }
     },
-    "Api_เช็คสถานะสัญญา": {
-      "botnoi_object_name": "Api_เช็คสถานะสัญญา",
+    "API_Check_Status": {
+      "botnoi_object_name": "API_Check_Status",
+      "legacy_alias": "Api_เช็คสถานะสัญญา",
       "method": "GET",
-      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec?action=checkContractStatus&line_user_id=<<user_id>>",
+      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec?action=checkContractStatus&customer_id=<<customer_id>>&fmt=json",
       "headers": {
         "Accept": "application/json"
       },
       "query_params": {
         "action": "checkContractStatus",
-        "line_user_id": "<<user_id>>"
+        "customer_id": "<<customer_id>>",
+        "fmt": "json"
       },
       "expected_status": 200,
       "response_example": {
         "ok": true,
+        "found": true,
         "contract_id": "DC-2026-0005",
-        "room_number": "201",
         "status": "pending_tenant_sign",
-        "contract_url": "https://<<WEB_APP_HOST>>/#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90",
-        "reply_text": "สัญญาล่าสุดเลขที่ DC-2026-0005 ห้อง 201 สถานะ: รอผู้เช่าลงนาม\nลิงก์ตรวจสอบและลงนาม: https://<<WEB_APP_HOST>>/#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90"
-      },
-      "botnoi_variables_exposed": [
-        "<<Api_เช็คสถานะสัญญา.ok>>",
-        "<<Api_เช็คสถานะสัญญา.contract_id>>",
-        "<<Api_เช็คสถานะสัญญา.status>>",
-        "<<Api_เช็คสถานะสัญญา.contract_url>>",
-        "<<Api_เช็คสถานะสัญญา.reply_text>>"
-      ]
+        "status_th": "รอผู้เช่าตรวจสอบและลงนาม",
+        "room_number": "201",
+        "start_date": "2027-01-01",
+        "end_date": "2027-12-31",
+        "contract_url": "https://turk210947.github.io/dorm-contract-system/?gas=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2F<<DEPLOYMENT_ID>>%2Fexec#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "reply_text": "สถานะสัญญาเช่าเลขที่ DC-2026-0005\nห้องพัก: 201\nสถานะ: รอผู้เช่าตรวจสอบและลงนาม\nระยะเวลา: 2027-01-01 ถึง 2027-12-31\nเปิดดู/ดำเนินการต่อได้ที่:\nhttps://turk210947.github.io/dorm-contract-system/?gas=...#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      }
     }
   }
 }

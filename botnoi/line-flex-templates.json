@@ -309,7 +309,7 @@
             },
             {
               "type": "text",
-              "text": "เลขที่สัญญา: <<Api_สร้างสัญญาเช่า.contract_id>>",
+              "text": "เลขที่สัญญา: <<API_Create_Contract.contract_id>>",
               "color": "#D1FAE5",
               "size": "xs",
               "margin": "xs",
@@ -328,7 +328,7 @@
               "layout": "baseline",
               "contents": [
                 { "type": "text", "text": "ห้องพัก", "color": "#64748B", "size": "xs", "flex": 4 },
-                { "type": "text", "text": "ห้อง <<Api_สร้างสัญญาเช่า.room_number>>", "color": "#0F172A", "size": "sm", "weight": "bold", "flex": 6 }
+                { "type": "text", "text": "ห้อง <<API_Create_Contract.room_number>>", "color": "#0F172A", "size": "sm", "weight": "bold", "flex": 6 }
               ]
             },
             {
@@ -336,7 +336,7 @@
               "layout": "baseline",
               "contents": [
                 { "type": "text", "text": "ค่าเช่ารายเดือน", "color": "#64748B", "size": "xs", "flex": 4 },
-                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.monthly_rent>> บาท/เดือน", "color": "#0F172A", "size": "xs", "flex": 6 }
+                { "type": "text", "text": "<<API_Create_Contract.monthly_rent>> บาท/เดือน", "color": "#0F172A", "size": "xs", "flex": 6 }
               ]
             },
             {
@@ -344,7 +344,7 @@
               "layout": "baseline",
               "contents": [
                 { "type": "text", "text": "เงินประกัน", "color": "#64748B", "size": "xs", "flex": 4 },
-                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.security_deposit>> บาท", "color": "#0F172A", "size": "xs", "flex": 6 }
+                { "type": "text", "text": "<<API_Create_Contract.security_deposit>> บาท", "color": "#0F172A", "size": "xs", "flex": 6 }
               ]
             },
             {
@@ -352,7 +352,7 @@
               "layout": "baseline",
               "contents": [
                 { "type": "text", "text": "วันเริ่มสัญญา", "color": "#64748B", "size": "xs", "flex": 4 },
-                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.start_date>>", "color": "#0F172A", "size": "xs", "flex": 6 }
+                { "type": "text", "text": "<<API_Create_Contract.start_date>>", "color": "#0F172A", "size": "xs", "flex": 6 }
               ]
             },
             {
@@ -360,7 +360,7 @@
               "layout": "baseline",
               "contents": [
                 { "type": "text", "text": "วันสิ้นสุดสัญญา", "color": "#64748B", "size": "xs", "flex": 4 },
-                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.end_date>>", "color": "#0F172A", "size": "xs", "flex": 6 }
+                { "type": "text", "text": "<<API_Create_Contract.end_date>>", "color": "#0F172A", "size": "xs", "flex": 6 }
               ]
             },
             { "type": "separator", "margin": "md" },
@@ -387,7 +387,7 @@
               "action": {
                 "type": "uri",
                 "label": "ตรวจสอบและลงนามสัญญา",
-                "uri": "<<Api_สร้างสัญญาเช่า.contract_url>>"
+                "uri": "<<API_Create_Contract.contract_url>>"
               }
             },
             {

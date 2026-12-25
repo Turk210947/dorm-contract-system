@@ -19,6 +19,7 @@ import {
 } from './mockStore';
 
 const CONFIG_STORAGE_KEY = 'dorm_contract_backend_config_v1';
+export const CONNECTION_CONFIG_CHANGE_EVENT = 'dorm-connection-config-change';
 
 const memoryConfigFallback = new Map<string, string>();
 
@@ -34,31 +35,95 @@ function readConfigRaw(): string | null {
 }
 
 function writeConfigRaw(val: string): void {
+  const prev = readConfigRaw();
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(CONFIG_STORAGE_KEY, val);
-      return;
+    } else {
+      memoryConfigFallback.set(CONFIG_STORAGE_KEY, val);
     }
   } catch {
-    // Fallback below
+    memoryConfigFallback.set(CONFIG_STORAGE_KEY, val);
   }
-  memoryConfigFallback.set(CONFIG_STORAGE_KEY, val);
+  if (prev !== val && typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new Event(CONNECTION_CONFIG_CHANGE_EVENT));
+  }
+}
+
+function isValidHttpsUrl(url: string): boolean {
+  const clean = url.trim();
+  if (!/^https:\/\/.+/i.test(clean)) return false;
+  try {
+    const parsed = new URL(clean);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function readGasParamFromLocation(): string {
+  if (typeof window === 'undefined' || !window.location) return '';
+  try {
+    const searchParams = new URLSearchParams(window.location.search || '');
+    const fromSearch = (searchParams.get('gas') || '').trim();
+    if (isValidHttpsUrl(fromSearch)) return fromSearch;
+
+    const hash = window.location.hash || '';
+    const qIdx = hash.indexOf('?');
+    if (qIdx !== -1) {
+      const hashParams = new URLSearchParams(hash.slice(qIdx + 1));
+      const fromHash = (hashParams.get('gas') || '').trim();
+      if (isValidHttpsUrl(fromHash)) return fromHash;
+    }
+  } catch {
+    // Ignore malformed query strings
+  }
+  return '';
+}
+
+function readDefaultEnvGasUrl(): string {
+  const raw =
+    typeof import.meta !== 'undefined' && import.meta.env
+      ? String(import.meta.env.VITE_DEFAULT_GAS_URL || '').trim()
+      : '';
+  return isValidHttpsUrl(raw) ? raw : '';
+}
+
+function readStoredConfig(): BackendConnectionConfig | null {
+  const raw = readConfigRaw();
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<BackendConnectionConfig>;
+    if (parsed.mode === 'gas' || parsed.mode === 'demo') {
+      return {
+        mode: parsed.mode,
+        gasUrl: typeof parsed.gasUrl === 'string' ? parsed.gasUrl : '',
+      };
+    }
+  } catch {
+    // Ignore corrupt config
+  }
+  return null;
 }
 
 function getConfig(): BackendConnectionConfig {
-  const raw = readConfigRaw();
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw) as Partial<BackendConnectionConfig>;
-      if (parsed.mode === 'gas' || parsed.mode === 'demo') {
-        return {
-          mode: parsed.mode,
-          gasUrl: typeof parsed.gasUrl === 'string' ? parsed.gasUrl : '',
-        };
-      }
-    } catch {
-      // Ignore corrupt config
+  const urlGas = readGasParamFromLocation();
+  const stored = readStoredConfig();
+  if (urlGas) {
+    const autoCfg: BackendConnectionConfig = { mode: 'gas', gasUrl: urlGas };
+    if (!stored || stored.mode !== 'gas' || stored.gasUrl.trim() !== urlGas) {
+      writeConfigRaw(JSON.stringify(autoCfg));
     }
+    return autoCfg;
+  }
+  if (stored) {
+    return stored;
+  }
+  const envGas = readDefaultEnvGasUrl();
+  if (envGas) {
+    const envCfg: BackendConnectionConfig = { mode: 'gas', gasUrl: envGas };
+    writeConfigRaw(JSON.stringify(envCfg));
+    return envCfg;
   }
   return { mode: 'demo', gasUrl: '' };
 }
@@ -92,6 +157,20 @@ export const apiClient = {
     writeConfigRaw(JSON.stringify(clean));
     // Reset admin session when switching backends so demo tokens are never sent to live GAS.
     clearAdminSession();
+  },
+
+  subscribeConnectionConfig(listener: () => void): () => void {
+    if (typeof window === 'undefined') {
+      return () => {};
+    }
+    window.addEventListener(CONNECTION_CONFIG_CHANGE_EVENT, listener);
+    window.addEventListener('storage', listener);
+    window.addEventListener('hashchange', listener);
+    return () => {
+      window.removeEventListener(CONNECTION_CONFIG_CHANGE_EVENT, listener);
+      window.removeEventListener('storage', listener);
+      window.removeEventListener('hashchange', listener);
+    };
   },
 
   testGasConnection(gasUrl: string): Promise<{ ok: boolean; message: string }> {

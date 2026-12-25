@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { HashRouter, useNavigate } from 'react-router-dom';
+import { apiClient } from '../services/apiClient';
+import { AppLayout } from '../components/Layout/AppLayout';
 import {
   computeContractIntegrityHash,
   formatNationalId,
@@ -243,5 +246,108 @@ describe('ContractDocument', () => {
     const contract = makeContract();
     render(<ContractDocument contract={contract} dorm={SAMPLE_DORM} showFullNationalId={true} />);
     expect(screen.getByText('1-1008-00543-21-9')).toBeInTheDocument();
+  });
+});
+
+describe('apiClient ?gas= auto-configuration', () => {
+  const SAMPLE_GAS_URL = 'https://script.google.com/macros/s/AKfycbTest123/exec';
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('auto-uses and persists ?gas= from window.location.search', () => {
+    window.history.replaceState(
+      {},
+      '',
+      `/?gas=${encodeURIComponent(SAMPLE_GAS_URL)}#/contract/tok_abc`,
+    );
+
+    const cfg = apiClient.getConnectionConfig();
+    expect(cfg).toEqual({ mode: 'gas', gasUrl: SAMPLE_GAS_URL });
+
+    const persisted = JSON.parse(
+      window.localStorage.getItem('dorm_contract_backend_config_v1') || '{}',
+    );
+    expect(persisted).toEqual({ mode: 'gas', gasUrl: SAMPLE_GAS_URL });
+  });
+
+  it('auto-uses and persists ?gas= from hash query string (/#/contract/:token?gas=...)', () => {
+    window.history.replaceState(
+      {},
+      '',
+      `/#/contract/tok_xyz?gas=${encodeURIComponent(SAMPLE_GAS_URL)}`,
+    );
+
+    const cfg = apiClient.getConnectionConfig();
+    expect(cfg).toEqual({ mode: 'gas', gasUrl: SAMPLE_GAS_URL });
+  });
+
+  it('ignores non-https ?gas= URLs and falls back to demo mode', () => {
+    window.history.replaceState({}, '', '/?gas=http%3A%2F%2Finsecure.example.com%2Fexec');
+
+    const cfg = apiClient.getConnectionConfig();
+    expect(cfg).toEqual({ mode: 'demo', gasUrl: '' });
+  });
+});
+
+describe('AppLayout connection mode badge reactivity', () => {
+  const SAMPLE_GAS_URL = 'https://script.google.com/macros/s/AKfycbTest123/exec';
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('updates header badge immediately when apiClient.setConnectionConfig changes between demo and gas', () => {
+    render(
+      <HashRouter>
+        <AppLayout>
+          <div>content</div>
+        </AppLayout>
+      </HashRouter>,
+    );
+
+    expect(screen.getByText('Demo Mode')).toBeInTheDocument();
+
+    act(() => {
+      apiClient.setConnectionConfig({ mode: 'gas', gasUrl: SAMPLE_GAS_URL });
+    });
+
+    const liveBadge = screen.getByText('Live GAS');
+    expect(liveBadge).toBeInTheDocument();
+    expect(liveBadge).toHaveAttribute('title', expect.stringContaining(SAMPLE_GAS_URL));
+
+    act(() => {
+      apiClient.setConnectionConfig({ mode: 'demo', gasUrl: '' });
+    });
+
+    expect(screen.getByText('Demo Mode')).toBeInTheDocument();
+  });
+
+  it('switches header badge to Live GAS when navigating inside HashRouter to a route carrying ?gas=', () => {
+    const NavTrigger: React.FC<{ to: string }> = ({ to }) => {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => navigate(to)}>
+          go
+        </button>
+      );
+    };
+
+    render(
+      <HashRouter>
+        <AppLayout>
+          <NavTrigger to={`/contract/tok_xyz?gas=${encodeURIComponent(SAMPLE_GAS_URL)}`} />
+        </AppLayout>
+      </HashRouter>,
+    );
+
+    expect(screen.getByText('Demo Mode')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'go' }));
+
+    expect(screen.getByText('Live GAS')).toBeInTheDocument();
   });
 });

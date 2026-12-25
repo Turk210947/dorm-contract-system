@@ -129,7 +129,7 @@ function setupSystem() {
     props.setProperty('BOTNOI_WEBHOOK_SECRET', generateSecretHex_().substring(0, 32));
   }
   if (!existingProps['WEB_APP_BASE_URL']) {
-    props.setProperty('WEB_APP_BASE_URL', 'https://your-username.github.io/dorm-contract-system');
+    props.setProperty('WEB_APP_BASE_URL', 'https://turk210947.github.io/dorm-contract-system');
   }
   props.setProperty('PRIVATE_ID_FOLDER_ID', vault.idFolderId);
   props.setProperty('PRIVATE_PDF_FOLDER_ID', vault.pdfFolderId);
@@ -203,6 +203,20 @@ function setWebAppBaseUrl(url) {
   }
   PropertiesService.getScriptProperties().setProperty('WEB_APP_BASE_URL', clean);
   Logger.log('WEB_APP_BASE_URL updated to: ' + clean);
+}
+
+/**
+ * Configure the deployed Google Apps Script Web App exec URL (https://script.google.com/.../exec)
+ * so generated signing links include ?gas=... for automatic multi-device connection.
+ * @param {string} url
+ */
+function setGasWebAppUrl(url) {
+  var clean = String(url || '').trim();
+  if (!/^https:\/\/.+/i.test(clean)) {
+    throw { status: 400, message: 'GAS Web App URL ต้องขึ้นต้นด้วย https://' };
+  }
+  PropertiesService.getScriptProperties().setProperty('GAS_WEB_APP_URL', clean);
+  Logger.log('GAS_WEB_APP_URL updated to: ' + clean);
 }
 
 /**

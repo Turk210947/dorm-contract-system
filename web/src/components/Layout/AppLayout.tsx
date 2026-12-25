@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Building2, Menu, ShieldCheck, X } from 'lucide-react';
 import { apiClient } from '../../services/apiClient';
 import './AppLayout.css';
@@ -10,7 +10,19 @@ interface AppLayoutProps {
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const config = apiClient.getConnectionConfig();
+  const location = useLocation();
+  const [config, setConfig] = useState(() => apiClient.getConnectionConfig());
+
+  useEffect(() => {
+    setConfig(apiClient.getConnectionConfig());
+  }, [location.pathname, location.search, location.hash]);
+
+  useEffect(() => {
+    return apiClient.subscribeConnectionConfig(() => {
+      setConfig(apiClient.getConnectionConfig());
+    });
+  }, []);
+
   const isGasMode = config.mode === 'gas' && Boolean(config.gasUrl.trim());
 
   const closeMenu = () => setMobileMenuOpen(false);

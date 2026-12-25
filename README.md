@@ -32,11 +32,17 @@ dorm-contract-system/
 │   ├── *.gs, appsscript.json         # Backend logic (5 tabs, Auth, Drive Private, PDPA, BotnoiWebhook)
 │   ├── README.md                     # คู่มือติดตั้ง Apps Script ทีละขั้นตอน
 │   └── tests/gasLogic.test.mjs       # Node 22 built-in test runner
-├── botnoi/                           # Botnoi SME Platform & LINE OA Blueprint
-│   ├── botnoi-project-blueprint.json # Intents, Parameters, Objects, Dialogue (14 nodes), APIs
+├── botnoi/                           # Botnoi SME Platform v6.46.0 & LINE OA Blueprint
+│   ├── botnoi-project-blueprint.json # Unified AI_* Architecture v6.46.0 (4 AI_*, 3 API_*, 5 QRP_*, 2 FX_*, RM_dorm_main)
 │   ├── line-flex-templates.json      # LINE Flex Message JSONs
-│   ├── webhook-contract.json         # API request/response contract
-│   └── SETUP_GUIDE.md                # คู่มือตั้งค่า LINE OA + Botnoi Console
+│   ├── webhook-contract.json         # API request/response contract (&fmt=json, loose-JSON)
+│   └── SETUP_GUIDE.md                # คู่มือตั้งค่า LINE OA + Botnoi Console v6.46.0
+├── deliverables/                     # ชุดเอกสารและผลทดสอบสอบจบ IS 662110063 (สร้างและเก็บไว้ในเครื่อง Local — อยู่ใน .gitignore)
+│   ├── diagrams/                     # แผนภาพ 6 ชุด (.mmd/.svg/.png ≥2400px: Use-Case, 2 Swimlanes, 5-Layer Botnoi, Arch, ER)
+│   ├── report/                       # เล่มรายงาน 5 บท (.md/.docx) & ไฟล์ประเมินผลผูกสูตร (.xlsx)
+│   ├── slides/                       # สไลด์สอบจบ 19 หน้า (.pptx) & บทพูด/Q&A (.md)
+│   ├── screenshots/                  # ภาพหน้าจอระบบจริง 5 ภาพ (01–05)
+│   └── test-results/                 # ผลทดสอบอัตโนมัติ, Live E2E JSON, rm_dorm_main.png, ตัวอย่าง PDF TC-09
 ├── docs/
 │   ├── architecture/system-diagrams.md  # Mermaid diagrams (Architecture, DFD, ER, Sequence, PDPA)
 │   ├── deployment/DEPLOYMENT_GUIDE.md   # คู่มือ Deploy ครบวงจร (GAS + GitHub Pages/Vercel + LINE)
@@ -56,7 +62,7 @@ npm install
 npm run dev
 ```
 
-เปิดเบราว์เซอร์ที่ URL ที่ Vite แสดง (รองรับทั้ง **Demo Mode** ด้วยข้อมูลจำลอง 8 ห้องพักและ 4 สัญญา และ **Live GAS Mode** โดยตั้งค่าที่แท็บ *การเชื่อมต่อ GAS* ในแดชบอร์ดผู้ดูแล)
+เปิดเบราว์เซอร์ที่ URL ที่ Vite แสดง (รองรับทั้ง **Demo Mode** ด้วยข้อมูลจำลอง 8 ห้องพักและ 4 สัญญา และ **Live GAS Mode** โดยตั้งค่าที่แท็บ *การเชื่อมต่อ GAS* ในแดชบอร์ดผู้ดูแล หรือแนบพารามิเตอร์ `?gas=<encoded_exec_url>` ในลิงก์ลงนามเพื่อให้เชื่อมต่ออัตโนมัติ พร้อมป้ายสถานะ `Live GAS` / `Demo Mode` แบบ reactive บนแถบส่วนหัว)
 
 - **บัญชีผู้ดูแลสำหรับ Demo Mode:**
   - Username: `admin`
@@ -77,7 +83,7 @@ node --test gas/tests/gasLogic.test.mjs
 # ทดสอบ Integration 20 กรณีผู้เช่า (Data Accuracy >= 95%, Process Success >= 90%)
 node docs/is-evaluation/integration-test-runner.mjs
 
-# ทดสอบและ Build เว็บแอปพลิเคชัน
+# ทดสอบและ Build เว็บแอปพลิเคชัน (Vitest 29/29 + tsc + vite build)
 cd web
 npm test -- --run
 npm run build

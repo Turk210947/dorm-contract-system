@@ -1,610 +1,154 @@
 {
-  "schema_version": "1.0.0",
-  "platform": "Botnoi.AI SME Platform (https://console.botnoi.ai)",
+  "schema_version": "2.0.0",
+  "platform": "Botnoi.AI SME Platform v6.46.0 (https://console.botnoi.ai)",
+  "architecture": "Unified AI_* Omnichannel-First Architecture (replacing DL_* slot capture)",
   "project_metadata": {
-    "project_name": "DormContract_Bot_หอพักบ้านพุทธรักษา",
+    "project_name": "หอพักบ้านพุทธรักษา เชียงใหม่",
     "dorm_name": "หอพักบ้านพุทธรักษา เชียงใหม่",
     "is_reference": {
       "student_id": "662110063",
       "author": "นาย นัฏฐวัฒน์ ถาดทอง",
-      "program": "วิทยาศาสตรมหาบัณฑิต สาขาวิชาการจัดการเทคโนโลยีสารสนเทศสมัยใหม่ (MMIT)",
-      "faculty": "วิทยาลัยศิลปะ สื่อ และเทคโนโลยี (CAMT) มหาวิทยาลัยเชียงใหม่ (CMU)",
+      "program": "MMIT, CAMT, Chiang Mai University (CMU)",
       "title_th": "การพัฒนาระบบรวบรวมข้อมูลผู้เช่าและออกสัญญาอัตโนมัติผ่านแชทบอทและเว็บแอปพลิเคชันสำหรับธุรกิจหอพัก"
     },
-    "language": "th",
-    "channel": "LINE Official Account (Messaging API)",
-    "plan_note": "การเชื่อมต่อ Object -> API ต้องใช้แพ็กเกจ SME (999 บาท/เดือน) หรือแพ็กเกจที่เปิดใช้งาน External API Integration บน console.botnoi.ai"
+    "language_policy": "Auto-match user language (TH/EN)",
+    "thai_tone": "ครับ / Neutral polite",
+    "channels": ["LINE OA", "WebChat (Base Layer ready for Messenger / IG / WhatsApp)"],
+    "web_app_base_url": "https://turk210947.github.io/dorm-contract-system",
+    "live_bot_id": "<BOT_ID>",
+    "workflow_diagram": "assets/workflow/ban-phuttharaksa-dorm-workflow.mmd"
   },
-  "console_menu_mapping": {
-    "intents": "Train Bot -> Intent (Rulebase -> String Matching)",
-    "parameters": "Train Bot -> Parameters",
-    "objects_flex": "Objects -> Flex Message",
-    "objects_quick_reply": "Objects -> Quick Reply",
-    "objects_rich_menu": "Objects -> Rich Menu",
-    "objects_api": "Objects -> API",
-    "dialogue": "Objects -> Dialogue"
-  },
-  "intents": [
-    {
-      "intent_name": "In_ทักทาย",
-      "mode": "Rulebase -> String Matching",
-      "description": "ต้อนรับผู้เช่าใหม่หรือผู้ติดต่อทั่วไป และแนะนำเมนูหลักของหอพัก",
-      "expected_phrases": {
-        "sentences": [
-          "สวัสดีครับ",
-          "สวัสดีค่ะ",
-          "สอบถามเรื่องหอพักครับ",
-          "ติดต่อหอพักบ้านพุทธรักษา",
-          "เริ่มต้นใช้งาน"
-        ],
-        "keywords": [
-          "สวัสดี",
-          "หวัดดี",
-          "ดีครับ",
-          "ดีค่ะ",
-          "hello",
-          "hi",
-          "เมนู",
-          "ช่วยด้วย"
-        ]
-      },
-      "response_action": {
-        "type": "Text + Rich Menu",
-        "text": "สวัสดีครับ ยินดีต้อนรับสู่หอพักบ้านพุทธรักษา เชียงใหม่ กรุณาเลือกเมนูด้านล่างเพื่อเริ่มทำสัญญาเช่า เช็คห้องว่าง ตรวจสอบสถานะสัญญา หรือติดต่อผู้ดูแลหอพักครับ",
-        "attach_rich_menu": "RM_เมนูหลักหอพัก"
-      }
-    },
-    {
-      "intent_name": "In_เริ่มทำสัญญาเช่า",
-      "mode": "Rulebase -> String Matching",
-      "description": "เริ่มต้นกระบวนการขอความยินยอม PDPA และเก็บข้อมูลผู้เช่าเพื่อสร้างร่างสัญญาเช่า",
-      "expected_phrases": {
-        "sentences": [
-          "เริ่มทำสัญญาเช่า",
-          "ต้องการทำสัญญาเช่าห้องพักครับ",
-          "ขอทำสัญญาออนไลน์ค่ะ",
-          "จองห้องและทำสัญญาเช่า",
-          "สมัครเข้าพักใหม่"
-        ],
-        "keywords": [
-          "ทำสัญญา",
-          "เริ่มทำสัญญา",
-          "สัญญาเช่า",
-          "เช่าห้อง",
-          "เข้าพัก",
-          "จองห้อง",
-          "contract"
-        ]
-      },
-      "response_action": {
-        "type": "Dialogue",
-        "target_dialogue": "DL_ทำสัญญาเช่าหอพัก"
-      }
-    },
-    {
-      "intent_name": "In_เช็คห้องว่าง",
-      "mode": "Rulebase -> String Matching",
-      "description": "เรียก API ดึงรายการห้องพักที่สถานะ available จาก Google Sheets แท็บ Rooms แบบเรียลไทม์",
-      "expected_phrases": {
-        "sentences": [
-          "เช็คห้องว่าง",
-          "ตอนนี้มีห้องว่างไหมครับ",
-          "ขอดูราคาห้องพักที่ว่างค่ะ",
-          "ห้องว่างมีชั้นไหนบ้าง"
-        ],
-        "keywords": [
-          "ห้องว่าง",
-          "ว่างไหม",
-          "ราคาห้อง",
-          "ค่าเช่า",
-          "ดูห้อง",
-          "available"
-        ]
-      },
-      "response_action": {
-        "type": "Object -> API",
-        "target_api": "Api_เช็คห้องว่าง",
-        "reply_template": "<<Api_เช็คห้องว่าง.reply_text>>"
-      }
-    },
-    {
-      "intent_name": "In_เช็คสถานะสัญญา",
-      "mode": "Rulebase -> String Matching",
-      "description": "ตรวจสอบสถานะสัญญาเช่าล่าสุดและขอลิงก์ลงนามซ้ำด้วย LINE user_id",
-      "expected_phrases": {
-        "sentences": [
-          "ตรวจสอบสถานะสัญญา",
-          "เช็คสถานะสัญญาเช่าของฉัน",
-          "สัญญาดำเนินการถึงขั้นตอนไหนแล้ว",
-          "ขอลิงก์ลงนามสัญญาอีกครั้ง"
-        ],
-        "keywords": [
-          "เช็คสถานะ",
-          "สถานะสัญญา",
-          "ตรวจสอบสัญญา",
-          "ลิงก์สัญญา",
-          "status"
-        ]
-      },
-      "response_action": {
-        "type": "Object -> API",
-        "target_api": "Api_เช็คสถานะสัญญา",
-        "reply_template": "<<Api_เช็คสถานะสัญญา.reply_text>>"
-      }
-    },
-    {
-      "intent_name": "In_ติดต่อผู้ดูแล",
-      "mode": "Rulebase -> String Matching",
-      "description": "แจ้งช่องทางติดต่อผู้ดูแลหอพักและหยุดการตอบอัตโนมัติชั่วคราวหากต้องการคุยกับเจ้าหน้าที่",
-      "expected_phrases": {
-        "sentences": [
-          "ติดต่อผู้ดูแล",
-          "ขอคุยกับเจ้าของหอพักค่ะ",
-          "มีปัญหาเรื่องห้องพักต้องการสอบถามเจ้าหน้าที่",
-          "ขอเบอร์โทรผู้ดูแลหอพัก"
-        ],
-        "keywords": [
-          "ติดต่อผู้ดูแล",
-          "แอดมิน",
-          "เจ้าหน้าที่",
-          "เจ้าของหอ",
-          "เบอร์โทร",
-          "admin",
-          "support"
-        ]
-      },
-      "response_action": {
-        "type": "Text",
-        "text": "ช่องทางติดต่อผู้ดูแลหอพักบ้านพุทธรักษา เชียงใหม่\nโทร: 053-214-889 / 081-234-5678\nเวลาทำการ: จันทร์-อาทิตย์ 09:00 - 18:00 น.\nที่อยู่: 88/12 ถนนสุเทพ ตำบลสุเทพ อำเภอเมืองเชียงใหม่ จังหวัดเชียงใหม่ 50200\n\nหากต้องการสนทนากับเจ้าหน้าที่โดยตรง สามารถพิมพ์ข้อความทิ้งไว้ได้เลยครับ"
-      }
-    }
+  "global_parameters": [
+    { "name": "Dorm_info", "mode": "Fixed · JSON", "purpose": "Static dorm profile, 8 rooms pricing, utility rates, rules, and contact info" },
+    { "name": "contract_history", "mode": "Can Overwrite", "purpose": "Populated by AI_Contract Collect Historical Messages To Parameter" },
+    { "name": "last_image_url", "mode": "Can Overwrite", "purpose": "Fallback ID card image URL alongside <<p_image_url>>" },
+    { "name": "handoff_reason", "mode": "Can Overwrite", "purpose": "Captures user inquiry reason for AI_Handoff_Admin" }
   ],
-  "parameters": [
+  "live_system_parameters_used": [
+    "customer_id",
+    "p_image_url",
+    "p_channel",
+    "p_display_name",
+    "keyword",
+    "p_date",
+    "p_datetime"
+  ],
+  "reset_before_entry_blocks": [
+    "<!<<contract_history>>|null!>",
+    "<!<<last_image_url>>|null!>",
+    "<!<<handoff_reason>>|null!>"
+  ],
+  "apis": [
     {
-      "name": "p_pdpa_consent",
-      "label_th": "ความยินยอมตาม พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล (PDPA)",
-      "data_type": "Text (Quick Reply)",
-      "required": true,
-      "validation_rule": { "mode": "Match", "values": ["ยินยอม", "ไม่ยินยอม"] },
-      "example": "ยินยอม",
-      "sensitivity": "compliance"
+      "name": "API_List_Rooms",
+      "method": "GET",
+      "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?action=listAvailableRooms&fmt=json"
     },
     {
-      "name": "p_prefix",
-      "label_th": "คำนำหน้าชื่อ",
-      "data_type": "Text (Quick Reply)",
-      "required": true,
-      "validation_rule": { "mode": "Match", "values": ["นาย", "นาง", "นางสาว"] },
-      "example": "นาย",
-      "sensitivity": "normal"
+      "name": "API_Check_Status",
+      "method": "GET",
+      "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?action=checkContractStatus&customer_id=<<customer_id>>&fmt=json"
     },
     {
-      "name": "p_full_name",
-      "label_th": "ชื่อ-นามสกุลผู้เช่า",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": { "mode": "RegEx", "pattern": "^[ก-๙a-zA-Z\\s]{3,100}$" },
-      "example": "กิตติพงศ์ ใจดี",
-      "sensitivity": "pii"
-    },
-    {
-      "name": "p_national_id",
-      "label_th": "เลขประจำตัวประชาชน 13 หลัก",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": {
-        "mode": "RegEx + Server Mod-11 Checksum",
-        "pattern": "^(\\d{13}|\\d{1}-\\d{4}-\\d{5}-\\d{2}-\\d{1})$"
-      },
-      "example": "1100700123455",
-      "sensitivity": "sensitive_pii_masked_in_list"
-    },
-    {
-      "name": "p_phone",
-      "label_th": "เบอร์โทรศัพท์ผู้เช่า",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": { "mode": "RegEx", "pattern": "^0[2-9][0-9]{7,8}$" },
-      "example": "0812345678",
-      "sensitivity": "pii"
-    },
-    {
-      "name": "p_email",
-      "label_th": "อีเมล (หรือพิมพ์ - หากไม่มี)",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": {
-        "mode": "RegEx",
-        "pattern": "^(-|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})$"
-      },
-      "example": "kittipong.j@example.com",
-      "sensitivity": "pii"
-    },
-    {
-      "name": "p_registered_address",
-      "label_th": "ที่อยู่ตามทะเบียนบ้าน",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": { "mode": "RegEx", "pattern": "^.{10,300}$" },
-      "example": "123/4 หมู่ 5 ต.สุเทพ อ.เมืองเชียงใหม่ จ.เชียงใหม่ 50200",
-      "sensitivity": "pii"
-    },
-    {
-      "name": "p_emergency_name",
-      "label_th": "ชื่อ-นามสกุลผู้ติดต่อฉุกเฉิน",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": { "mode": "RegEx", "pattern": "^[ก-๙a-zA-Z\\s]{2,100}$" },
-      "example": "สมศักดิ์ ใจดี (บิดา)",
-      "sensitivity": "pii"
-    },
-    {
-      "name": "p_emergency_phone",
-      "label_th": "เบอร์โทรศัพท์ผู้ติดต่อฉุกเฉิน",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": { "mode": "RegEx", "pattern": "^0[2-9][0-9]{7,8}$" },
-      "example": "0898765432",
-      "sensitivity": "pii"
-    },
-    {
-      "name": "p_room_number",
-      "label_th": "หมายเลขห้องพักที่ต้องการเช่า",
-      "data_type": "Text",
-      "required": true,
-      "validation_rule": { "mode": "RegEx", "pattern": "^[1-3]0[1-9]$" },
-      "example": "201",
-      "sensitivity": "normal"
-    },
-    {
-      "name": "p_lease_months",
-      "label_th": "ระยะเวลาเช่า (เดือน)",
-      "data_type": "Number (Quick Reply / Entities)",
-      "required": true,
-      "validation_rule": { "mode": "Match / Entities", "values": ["6", "12"], "entity": "sys_number" },
-      "example": "12",
-      "sensitivity": "normal"
-    },
-    {
-      "name": "p_start_date",
-      "label_th": "วันเริ่มต้นสัญญาเช่า (YYYY-MM-DD)",
-      "data_type": "Text (ISO Date)",
-      "required": true,
-      "validation_rule": {
-        "mode": "RegEx",
-        "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$"
-      },
-      "example": "2027-01-01",
-      "sensitivity": "normal"
-    },
-    {
-      "name": "p_id_card_image",
-      "label_th": "รูปถ่ายบัตรประจำตัวประชาชน (เก็บใน Private Drive เท่านั้น)",
-      "data_type": "Image URL / LINE Message ID",
-      "required": true,
-      "validation_rule": { "mode": "Entities", "entity": "image", "line_event_type": "message.image" },
-      "example": "https://content.botnoi.ai/uploads/id_card_sample.jpg",
-      "sensitivity": "high_sensitive_pii_private_drive"
-    },
-    {
-      "name": "p_confirm_submit",
-      "label_th": "ยืนยันความถูกต้องของข้อมูลก่อนสร้างร่างสัญญา",
-      "data_type": "Text (Quick Reply)",
-      "required": true,
-      "validation_rule": { "mode": "Match", "values": ["ยืนยันข้อมูล", "แก้ไขข้อมูล"] },
-      "example": "ยืนยันข้อมูล",
-      "sensitivity": "compliance"
+      "name": "API_Create_Contract",
+      "method": "POST",
+      "url": "https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?fmt=json",
+      "body_key_order": [
+        "action",
+        "webhook_secret",
+        "customer_id",
+        "p_image_url",
+        "last_image_url",
+        "is_test_data",
+        "contract_history"
+      ],
+      "contract_history_must_be_last_key": true
     }
   ],
   "objects": {
-    "flex_messages": [
-      { "name": "FM_ขอความยินยอม_PDPA", "template_ref": "botnoi/line-flex-templates.json#flex_messages.FM_ขอความยินยอม_PDPA" },
-      { "name": "FM_สรุปข้อมูลก่อนสร้างสัญญา", "template_ref": "botnoi/line-flex-templates.json#flex_messages.FM_สรุปข้อมูลก่อนสร้างสัญญา" },
-      { "name": "FM_ลิงก์ลงนามสัญญาเช่า", "template_ref": "botnoi/line-flex-templates.json#flex_messages.FM_ลิงก์ลงนามสัญญาเช่า" }
-    ],
     "quick_replies": [
-      {
-        "name": "QR_ความยินยอม_PDPA",
-        "items": [
-          { "label": "ยินยอม", "text": "ยินยอม", "parameter_value": "ยินยอม" },
-          { "label": "ไม่ยินยอม", "text": "ไม่ยินยอม", "parameter_value": "ไม่ยินยอม" }
-        ]
-      },
-      {
-        "name": "QR_คำนำหน้าชื่อ",
-        "items": [
-          { "label": "นาย", "text": "นาย", "parameter_value": "นาย" },
-          { "label": "นาง", "text": "นาง", "parameter_value": "นาง" },
-          { "label": "นางสาว", "text": "นางสาว", "parameter_value": "นางสาว" }
-        ]
-      },
-      {
-        "name": "QR_ระยะเวลาเช่า",
-        "items": [
-          { "label": "6 เดือน", "text": "6", "parameter_value": "6" },
-          { "label": "12 เดือน", "text": "12", "parameter_value": "12" }
-        ]
-      },
-      {
-        "name": "QR_ยืนยันข้อมูล",
-        "items": [
-          { "label": "ยืนยันข้อมูล", "text": "ยืนยันข้อมูล", "parameter_value": "ยืนยันข้อมูล" },
-          { "label": "แก้ไขข้อมูล", "text": "แก้ไขข้อมูล", "parameter_value": "แก้ไขข้อมูล" }
-        ]
-      }
+      { "name": "QRP_Main_Menu", "buttons": ["เริ่มทำสัญญาเช่า", "เช็คห้องว่าง", "ตรวจสอบสถานะสัญญา", "ติดต่อผู้ดูแล"] },
+      { "name": "QRP_PDPA_Consent", "buttons": ["ยินยอม", "ไม่ยินยอม"] },
+      { "name": "QRP_Prefix", "buttons": ["นาย", "นาง", "นางสาว"] },
+      { "name": "QRP_Lease_Months", "buttons": ["6 เดือน", "12 เดือน"] },
+      { "name": "QRP_Confirm_Contract", "buttons": ["ยืนยันข้อมูล", "แก้ไขข้อมูล"] }
     ],
-    "rich_menus": [
-      {
-        "name": "RM_เมนูหลักหอพัก",
-        "size": { "width": 2500, "height": 1686 },
-        "selected": true,
-        "chatBarText": "เมนูหอพัก",
-        "layout": "2x2 Grid",
-        "areas": [
-          {
-            "position": "top_left",
-            "label": "เริ่มทำสัญญาเช่า",
-            "bounds": { "x": 0, "y": 0, "width": 1250, "height": 843 },
-            "action": { "type": "message", "text": "เริ่มทำสัญญาเช่า" },
-            "triggers_intent": "In_เริ่มทำสัญญาเช่า"
-          },
-          {
-            "position": "top_right",
-            "label": "เช็คห้องว่าง",
-            "bounds": { "x": 1250, "y": 0, "width": 1250, "height": 843 },
-            "action": { "type": "message", "text": "เช็คห้องว่าง" },
-            "triggers_intent": "In_เช็คห้องว่าง"
-          },
-          {
-            "position": "bottom_left",
-            "label": "ตรวจสอบสถานะสัญญา",
-            "bounds": { "x": 0, "y": 843, "width": 1250, "height": 843 },
-            "action": { "type": "message", "text": "ตรวจสอบสถานะสัญญา" },
-            "triggers_intent": "In_เช็คสถานะสัญญา"
-          },
-          {
-            "position": "bottom_right",
-            "label": "ติดต่อผู้ดูแล",
-            "bounds": { "x": 1250, "y": 843, "width": 1250, "height": 843 },
-            "action": { "type": "message", "text": "ติดต่อผู้ดูแล" },
-            "triggers_intent": "In_ติดต่อผู้ดูแล"
-          }
-        ]
-      }
+    "flex_messages": [
+      { "name": "FX_PDPA_Consent", "channel": "LINE only", "max_size": "30 KB" },
+      { "name": "FX_Contract_Link", "channel": "LINE only", "max_size": "30 KB" }
     ],
-    "apis": [
-      { "name": "Api_เช็คห้องว่าง", "spec_ref": "botnoi/webhook-contract.json#apis.Api_เช็คห้องว่าง" },
-      { "name": "Api_สร้างสัญญาเช่า", "spec_ref": "botnoi/webhook-contract.json#apis.Api_สร้างสัญญาเช่า" },
-      { "name": "Api_เช็คสถานะสัญญา", "spec_ref": "botnoi/webhook-contract.json#apis.Api_เช็คสถานะสัญญา" }
-    ]
-  },
-  "dialogues": [
-    {
-      "dialogue_name": "DL_ทำสัญญาเช่าหอพัก",
-      "entry_intent": "In_เริ่มทำสัญญาเช่า",
-      "description": "ลำดับบทสนทนา 14 ขั้นตอนสำหรับการขอความยินยอม PDPA เก็บข้อมูลผู้เช่า รูปบัตรประชาชน สรุปข้อมูล และเรียก API สร้างร่างสัญญาเช่า",
-      "total_nodes": 14,
-      "max_retry_per_node": 3,
-      "nodes": [
-        {
-          "node_order": 1,
-          "node_id": "N01_ขอความยินยอม_PDPA",
-          "save_to_parameter": "p_pdpa_consent",
-          "bot_messages": [
-            { "type": "Flex Message", "object_name": "FM_ขอความยินยอม_PDPA" },
-            { "type": "Quick Reply", "object_name": "QR_ความยินยอม_PDPA" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "Match", "value": "ยินยอม", "goto": "N02_คำนำหน้าชื่อ" },
-            {
-              "condition_type": "Match",
-              "value": "ไม่ยินยอม",
-              "goto": "END_PDPA_DECLINED",
-              "reply": "รับทราบครับ ระบบจะไม่จัดเก็บข้อมูลส่วนบุคคลใด ๆ ของท่าน หากต้องการติดต่อทำสัญญาแบบเอกสารหรือสอบถามเพิ่มเติม สามารถเลือกเมนู \"ติดต่อผู้ดูแล\" ได้ตลอดเวลาครับ"
-            }
-          ],
-          "retry_fallback": "กรุณากดปุ่ม \"ยินยอม\" หรือ \"ไม่ยินยอม\" เพื่อดำเนินการต่อครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 2,
-          "node_id": "N02_คำนำหน้าชื่อ",
-          "save_to_parameter": "p_prefix",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 1/12: กรุณาเลือกคำนำหน้าชื่อผู้เช่าครับ" },
-            { "type": "Quick Reply", "object_name": "QR_คำนำหน้าชื่อ" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "Match", "value": "นาย", "goto": "N03_ชื่อนามสกุล" },
-            { "condition_type": "Match", "value": "นาง", "goto": "N03_ชื่อนามสกุล" },
-            { "condition_type": "Match", "value": "นางสาว", "goto": "N03_ชื่อนามสกุล" }
-          ],
-          "retry_fallback": "กรุณาเลือกคำนำหน้าชื่อเป็น นาย / นาง / นางสาว จากปุ่มตัวเลือกครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 3,
-          "node_id": "N03_ชื่อนามสกุล",
-          "save_to_parameter": "p_full_name",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 2/12: กรุณาพิมพ์ชื่อ-นามสกุลจริงตามบัตรประชาชน (ไม่ต้องใส่คำนำหน้าชื่อ)\nตัวอย่าง: กิตติพงศ์ ใจดี" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^[ก-๙a-zA-Z\\s]{3,100}$", "goto": "N04_เลขบัตรประชาชน" }
-          ],
-          "retry_fallback": "รูปแบบชื่อ-นามสกุลไม่ถูกต้อง กรุณากรอกตัวอักษรไทยหรืออังกฤษความยาว 3-100 ตัวอักษรครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 4,
-          "node_id": "N04_เลขบัตรประชาชน",
-          "save_to_parameter": "p_national_id",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 3/12: กรุณาพิมพ์เลขประจำตัวประชาชน 13 หลัก (ระบบจะตรวจสอบความถูกต้อง mod-11 และปิดบังข้อมูลบางส่วนในหน้ารายการผู้ดูแล)\nตัวอย่าง: 1100700123455" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^(\\d{13}|\\d{1}-\\d{4}-\\d{5}-\\d{2}-\\d{1})$", "goto": "N05_เบอร์โทรศัพท์" }
-          ],
-          "retry_fallback": "กรุณากรอกเลขประจำตัวประชาชนเป็นตัวเลข 13 หลักให้ครบถ้วนครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 5,
-          "node_id": "N05_เบอร์โทรศัพท์",
-          "save_to_parameter": "p_phone",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 4/12: กรุณาพิมพ์เบอร์โทรศัพท์ที่ติดต่อได้ (ตัวเลขติดกัน 9-10 หลัก)\nตัวอย่าง: 0812345678" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^0[2-9][0-9]{7,8}$", "goto": "N06_อีเมล" }
-          ],
-          "retry_fallback": "รูปแบบเบอร์โทรศัพท์ไม่ถูกต้อง กรุณาขึ้นต้นด้วย 0 และกรอกตัวเลข 9-10 หลักโดยไม่มีขีดครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 6,
-          "node_id": "N06_อีเมล",
-          "save_to_parameter": "p_email",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 5/12: กรุณาพิมพ์อีเมลสำหรับรับแจ้งเตือน (หากไม่มีให้พิมพ์เครื่องหมาย - )" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^(-|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,})$", "goto": "N07_ที่อยู่ตามทะเบียนบ้าน" }
-          ],
-          "retry_fallback": "รูปแบบอีเมลไม่ถูกต้อง กรุณากรอกเช่น name@example.com หรือพิมพ์ - ครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 7,
-          "node_id": "N07_ที่อยู่ตามทะเบียนบ้าน",
-          "save_to_parameter": "p_registered_address",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 6/12: กรุณาพิมพ์ที่อยู่ตามทะเบียนบ้านให้ครบถ้วน (บ้านเลขที่ ตำบล/แขวง อำเภอ/เขต จังหวัด รหัสไปรษณีย์)" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^.{10,300}$", "goto": "N08_ชื่อผู้ติดต่อฉุกเฉิน" }
-          ],
-          "retry_fallback": "กรุณาระบุที่อยู่ตามทะเบียนบ้านให้ครบถ้วน (อย่างน้อย 10 ตัวอักษร) ครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 8,
-          "node_id": "N08_ชื่อผู้ติดต่อฉุกเฉิน",
-          "save_to_parameter": "p_emergency_name",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 7/12: กรุณาพิมพ์ชื่อ-นามสกุลบุคคลที่ติดต่อได้กรณีฉุกเฉิน (สามารถระบุความสัมพันธ์ในวงเล็บได้ เช่น สมศักดิ์ ใจดี)" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^[ก-๙a-zA-Z\\s\\(\\)]{2,100}$", "goto": "N09_เบอร์ผู้ติดต่อฉุกเฉิน" }
-          ],
-          "retry_fallback": "กรุณากรอกชื่อบุคคลติดต่อฉุกเฉินความยาว 2-100 ตัวอักษรครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 9,
-          "node_id": "N09_เบอร์ผู้ติดต่อฉุกเฉิน",
-          "save_to_parameter": "p_emergency_phone",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 8/12: กรุณาพิมพ์เบอร์โทรศัพท์ผู้ติดต่อฉุกเฉิน (ตัวเลขติดกัน 9-10 หลัก)" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^0[2-9][0-9]{7,8}$", "goto": "N10_เลือกหมายเลขห้อง" }
-          ],
-          "retry_fallback": "รูปแบบเบอร์โทรศัพท์ฉุกเฉินไม่ถูกต้อง กรุณากรอกตัวเลข 9-10 หลักครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 10,
-          "node_id": "N10_เลือกหมายเลขห้อง",
-          "save_to_parameter": "p_room_number",
-          "pre_call_api": "Api_เช็คห้องว่าง",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 9/12: รายการห้องพักที่ว่างขณะนี้:\n<<Api_เช็คห้องว่าง.reply_text>>\n\nกรุณาพิมพ์หมายเลขห้องที่ต้องการเช่า (เช่น 101, 201, 302):" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^[1-3]0[1-9]$", "goto": "N11_ระยะเวลาเช่า" }
-          ],
-          "retry_fallback": "กรุณาพิมพ์หมายเลขห้อง 3 หลักให้ตรงกับรายการห้องว่างครับ เช่น 201",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 11,
-          "node_id": "N11_ระยะเวลาเช่า",
-          "save_to_parameter": "p_lease_months",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 10/12: กรุณาเลือกระยะเวลาสัญญาเช่า (เดือน)" },
-            { "type": "Quick Reply", "object_name": "QR_ระยะเวลาเช่า" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "Match", "value": "6", "goto": "N12_วันเริ่มสัญญา" },
-            { "condition_type": "Match", "value": "12", "goto": "N12_วันเริ่มสัญญา" },
-            { "condition_type": "Entities", "value": "sys_number (accepted: 6, 12)", "goto": "N12_วันเริ่มสัญญา" }
-          ],
-          "retry_fallback": "กรุณาเลือกระยะเวลาเช่าเป็น 6 หรือ 12 เดือนครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 12,
-          "node_id": "N12_วันเริ่มสัญญา",
-          "save_to_parameter": "p_start_date",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 11/12: กรุณาพิมพ์วันที่เริ่มสัญญาเช่าในรูปแบบ YYYY-MM-DD (ปี ค.ศ.)\nตัวอย่าง: 2027-01-01" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "RegEx", "value": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$", "goto": "N13_อัปโหลดรูปบัตรประชาชน" }
-          ],
-          "retry_fallback": "รูปแบบวันที่ไม่ถูกต้อง กรุณากรอกเป็น ปี(ค.ศ.)-เดือน-วัน เช่น 2027-01-01 ครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 13,
-          "node_id": "N13_อัปโหลดรูปบัตรประชาชน",
-          "save_to_parameter": "p_id_card_image",
-          "bot_messages": [
-            { "type": "Text", "text": "ขั้นตอนที่ 12/12: กรุณาส่งรูปถ่ายบัตรประจำตัวประชาชนด้านหน้า 1 รูป (เพื่อใช้ยืนยันตัวตนตามสัญญาเท่านั้น)\n\nระบบจะจัดเก็บใน Private Google Drive ที่ปิดสิทธิ์สาธารณะ และเข้าดูได้เฉพาะผู้ดูแลหอพักที่มีสิทธิ์พร้อมบันทึก Audit Log ทุกครั้งครับ" }
-          ],
-          "next_step_conditions": [
-            { "condition_type": "Entities", "value": "image (LINE message.type == image)", "goto": "N14_สรุปยืนยันและเรียก_API" }
-          ],
-          "retry_fallback": "กรุณาส่งเป็นไฟล์รูปภาพ (JPG/PNG) ของบัตรประจำตัวประชาชนจำนวน 1 รูปครับ",
-          "on_max_retry": "END_RESET_MENU"
-        },
-        {
-          "node_order": 14,
-          "node_id": "N14_สรุปยืนยันและเรียก_API",
-          "save_to_parameter": "p_confirm_submit",
-          "bot_messages": [
-            { "type": "Flex Message", "object_name": "FM_สรุปข้อมูลก่อนสร้างสัญญา" },
-            { "type": "Quick Reply", "object_name": "QR_ยืนยันข้อมูล" }
-          ],
-          "next_step_conditions": [
-            {
-              "condition_type": "Match",
-              "value": "ยืนยันข้อมูล",
-              "action_node": {
-                "type": "Object -> API",
-                "target_api": "Api_สร้างสัญญาเช่า",
-                "success_condition": {
-                  "http_status": 200,
-                  "json_field_check": "Result == \"Added\" && ok == true",
-                  "reply_object": "FM_ลิงก์ลงนามสัญญาเช่า"
-                },
-                "error_condition": {
-                  "reply_text": "ขออภัยครับ ไม่สามารถสร้างร่างสัญญาเช่าได้ชั่วคราว (สาเหตุ: <<Api_สร้างสัญญาเช่า.error>>)\nกรุณาตรวจสอบเลขบัตรประชาชนหรือห้องว่างอีกครั้ง หรือเลือกเมนู \"ติดต่อผู้ดูแล\" ครับ"
-                }
-              }
-            },
-            {
-              "condition_type": "Match",
-              "value": "แก้ไขข้อมูล",
-              "goto": "N02_คำนำหน้าชื่อ",
-              "reply": "ระบบพาคุณกลับไปกรอกข้อมูลใหม่อีกครั้งครับ หากต้องการยกเลิกให้กดเลือกเมนูด้านล่างได้เลย"
-            }
-          ],
-          "retry_fallback": "กรุณากดปุ่ม \"ยืนยันข้อมูล\" หรือ \"แก้ไขข้อมูล\" ครับ",
-          "on_max_retry": "END_RESET_MENU"
-        }
+    "rich_menu": {
+      "name": "RM_dorm_main",
+      "channel": "LINE only",
+      "size_px": "2500x1686",
+      "main_rich_menu": true,
+      "auto_show": true,
+      "menu_bar_text": "เมนูหลักหอพัก",
+      "areas": [
+        { "bounds": "0,0,1250,843", "label": "เริ่มทำสัญญาเช่า", "message": "เริ่มทำสัญญาเช่า" },
+        { "bounds": "1250,0,1250,843", "label": "เช็คห้องว่าง", "message": "เช็คห้องว่าง" },
+        { "bounds": "0,843,1250,843", "label": "ตรวจสอบสถานะสัญญา", "message": "ตรวจสอบสถานะสัญญา" },
+        { "bounds": "1250,843,1250,843", "label": "ติดต่อผู้ดูแล", "message": "ติดต่อผู้ดูแล" }
       ]
     }
-  ]
+  },
+  "ai_agents": [
+    {
+      "name": "AI_Dorm_Info",
+      "greetings_message": "OFF",
+      "exit_event": "ON",
+      "uses_parameters": ["Dorm_info"],
+      "uses_apis": ["API_List_Rooms"],
+      "uses_objects": ["QRP_Main_Menu"]
+    },
+    {
+      "name": "AI_Contract",
+      "greetings_message": "OFF",
+      "exit_event": "ON",
+      "collect_historical_messages_to_parameter": "contract_history",
+      "uses_parameters": ["Dorm_info", "contract_history", "last_image_url", "p_image_url", "customer_id"],
+      "uses_apis": ["API_List_Rooms", "API_Create_Contract"],
+      "uses_objects": ["QRP_PDPA_Consent", "QRP_Prefix", "QRP_Lease_Months", "QRP_Confirm_Contract", "QRP_Main_Menu"]
+    },
+    {
+      "name": "AI_Contract_Status",
+      "greetings_message": "OFF",
+      "exit_event": "ON",
+      "uses_parameters": ["customer_id"],
+      "uses_apis": ["API_Check_Status"],
+      "uses_objects": ["QRP_Main_Menu"]
+    },
+    {
+      "name": "AI_Handoff_Admin",
+      "greetings_message": "OFF",
+      "exit_event": "ON",
+      "uses_parameters": ["Dorm_info", "handoff_reason"],
+      "uses_apis": [],
+      "uses_objects": ["QRP_Main_Menu"]
+    }
+  ],
+  "wake_word": {
+    "confidence_threshold_pct": 70,
+    "ai_detection_intents": [
+      { "name": "AD_dorm_info", "redirect_via": "Objects -> Intent", "target": "SM_Dorm_Info" },
+      { "name": "AD_start_contract", "redirect_via": "Objects -> Intent", "target": "SM_Start_Contract" },
+      { "name": "AD_check_rooms", "redirect_via": "Objects -> Intent", "target": "SM_Check_Rooms" },
+      { "name": "AD_check_status", "redirect_via": "Objects -> Intent", "target": "SM_Check_Status" },
+      { "name": "AD_handoff_admin", "redirect_via": "Objects -> Intent", "target": "SM_Handoff_Admin" }
+    ],
+    "string_matching_intents": [
+      { "name": "start", "target": "QRP_Main_Menu" },
+      { "name": "SM_Start_Contract", "resets": ["<!<<contract_history>>|null!>", "<!<<last_image_url>>|null!>"], "target": "AI_Contract" },
+      { "name": "mp_image", "captures": ["<!<<last_image_url>>|<<p_image_url>>!>"], "resets": [], "target": "AI_Contract" },
+      { "name": "SM_Check_Rooms", "target": "AI_Dorm_Info" },
+      { "name": "SM_Dorm_Info", "target": "AI_Dorm_Info" },
+      { "name": "SM_Check_Status", "target": "AI_Contract_Status" },
+      { "name": "SM_Handoff_Admin", "resets": ["<!<<handoff_reason>>|null!>"], "target": "AI_Handoff_Admin" }
+    ],
+    "default_fallback": {
+      "message": "ขออภัยครับ ระบบยังไม่เข้าใจคำถาม กรุณาเลือกเมนูที่ต้องการด้านล่างครับ / Sorry, I didn't understand that. Please choose a menu option below.",
+      "last_block": "QRP_Main_Menu"
+    }
+  },
+  "deprecated_notes": "Legacy DL_* Agent Flow slot capture (<!<<var>>|<<keyword>>!>) is deprecated on Botnoi v6.46.0; use AI_Contract unified agent instead."
 }
