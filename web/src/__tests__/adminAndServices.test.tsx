@@ -6,7 +6,7 @@ import { afterEach } from 'vitest';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { apiClient } from '../services/apiClient';
 import { gasPost } from '../services/gasApi';
-import { IdCardViewer } from '../components/IdCardViewer/IdCardViewer';
+import { IdCardViewer, resetIdCardRequestCache } from '../components/IdCardViewer/IdCardViewer';
 import { AdminDashboardPage } from '../pages/AdminDashboardPage';
 import { AdminLoginPage } from '../pages/AdminLoginPage';
 import { sortContractsByExpiry } from '../utils/date';
@@ -20,6 +20,7 @@ afterEach(() => {
 });
 
 beforeEach(async () => {
+  resetIdCardRequestCache();
   localStorage.clear();
   apiClient.setConnectionConfig({ mode: 'demo', gasUrl: '' });
   await apiClient.resetDemoData();

@@ -27,6 +27,28 @@ function formatAuditTime(iso: string): string {
   }
 }
 
+const inFlightIdCardRequests = new Map<string, Promise<IdCardImagePayload>>();
+
+/** Clears the short-lived StrictMode deduplication cache (used in unit tests). */
+export function resetIdCardRequestCache(): void {
+  inFlightIdCardRequests.clear();
+}
+
+function fetchIdCardDeduped(contractId: string): Promise<IdCardImagePayload> {
+  const existing = inFlightIdCardRequests.get(contractId);
+  if (existing) return existing;
+
+  const promise = apiClient.getIdCardImageAdmin(contractId).finally(() => {
+    setTimeout(() => {
+      if (inFlightIdCardRequests.get(contractId) === promise) {
+        inFlightIdCardRequests.delete(contractId);
+      }
+    }, 250);
+  });
+  inFlightIdCardRequests.set(contractId, promise);
+  return promise;
+}
+
 export const IdCardViewer: React.FC<IdCardViewerProps> = ({
   contractId,
   tenantName,
@@ -45,8 +67,7 @@ export const IdCardViewer: React.FC<IdCardViewerProps> = ({
     setLoading(true);
     setError(null);
 
-    apiClient
-      .getIdCardImageAdmin(contractId)
+    fetchIdCardDeduped(contractId)
       .then((res) => {
         if (!active) return;
         setPayload(res);

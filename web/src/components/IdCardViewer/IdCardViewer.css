@@ -122,6 +122,18 @@
   );
 }
 
+.idv-watermark span {
+  background-color: rgba(255, 255, 255, 0.88);
+  padding: 3px 8px;
+  border-radius: 4px;
+  width: fit-content;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.idv-watermark span:first-child {
+  align-self: flex-end;
+}
+
 .idv-watermark span:last-child {
   align-self: flex-end;
 }

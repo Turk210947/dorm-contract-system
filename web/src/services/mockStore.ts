@@ -554,15 +554,26 @@ export const mockStore = {
     if (!file) {
       throw new ApiError('ไม่พบไฟล์รูปถ่ายบัตรประชาชนในพื้นที่จัดเก็บส่วนตัว', 404);
     }
-    const nowIso = new Date().toISOString();
-    appendLog(db, {
-      actor_role: 'admin',
-      actor_id: session.adminName,
-      action: 'VIEW_ID_CARD',
-      contract_id: contract.contract_id,
-      details: `ผู้ดูแลเปิดดูสำเนาบัตรประชาชนของห้อง ${contract.room_number} (File ID: ${contract.id_card_drive_file_id})`,
-    });
-    saveDb(db);
+    const nowMs = Date.now();
+    const nowIso = new Date(nowMs).toISOString();
+    const recentView = db.auditLogs.find(
+      (log) =>
+        log.action === 'VIEW_ID_CARD' &&
+        log.contract_id === contract.contract_id &&
+        log.actor_id === session.adminName,
+    );
+    const isDuplicateRapidView =
+      recentView && nowMs - new Date(recentView.timestamp).getTime() < 1500;
+    if (!isDuplicateRapidView) {
+      appendLog(db, {
+        actor_role: 'admin',
+        actor_id: session.adminName,
+        action: 'VIEW_ID_CARD',
+        contract_id: contract.contract_id,
+        details: `ผู้ดูแลเปิดดูสำเนาบัตรประชาชนของห้อง ${contract.room_number} (File ID: ${contract.id_card_drive_file_id})`,
+      });
+      saveDb(db);
+    }
 
     return {
       contract_id: contract.contract_id,
