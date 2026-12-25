@@ -1,0 +1,58 @@
+:root {
+  /* Warm paper & architectural emerald/slate palette */
+  --bg-surface: hsl(40, 20%, 98%);
+  --bg-surface-muted: hsl(38, 18%, 94%);
+  --bg-card: #ffffff;
+  --bg-elevated: #fdfcfa;
+  --bg-header: rgba(252, 251, 248, 0.92);
+  --bg-dark-slate: hsl(215, 28%, 14%);
+
+  --ink-primary: hsl(215, 28%, 14%);
+  --ink-secondary: hsl(215, 16%, 34%);
+  --ink-muted: hsl(215, 12%, 48%);
+  --ink-inverse: #ffffff;
+
+  --border-subtle: hsl(38, 14%, 87%);
+  --border-strong: hsl(215, 14%, 76%);
+
+  --brand-primary: hsl(164, 65%, 24%);
+  --brand-primary-hover: hsl(164, 68%, 19%);
+  --brand-accent: hsl(164, 55%, 32%);
+  --brand-soft: hsl(164, 38%, 94%);
+  --brand-soft-border: hsl(164, 30%, 80%);
+
+  --status-amber: hsl(33, 88%, 32%);
+  --status-amber-bg: hsl(42, 92%, 94%);
+  --status-amber-border: hsl(38, 76%, 76%);
+
+  --status-emerald: hsl(160, 68%, 24%);
+  --status-emerald-bg: hsl(156, 48%, 93%);
+  --status-emerald-border: hsl(156, 38%, 77%);
+
+  --status-rose: hsl(350, 70%, 40%);
+  --status-rose-bg: hsl(350, 82%, 95%);
+  --status-rose-border: hsl(350, 62%, 82%);
+
+  --status-slate: hsl(215, 20%, 34%);
+  --status-slate-bg: hsl(215, 22%, 94%);
+  --status-slate-border: hsl(215, 16%, 82%);
+
+  /* Typography */
+  --font-ui: 'Noto Sans Thai', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Noto Sans Thai', system-ui, sans-serif;
+  --font-legal: 'Sarabun', 'Noto Sans Thai', serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-xs: 0 1px 2px rgba(20, 30, 42, 0.05);
+  --shadow-sm: 0 2px 6px rgba(20, 30, 42, 0.06), 0 1px 2px rgba(20, 30, 42, 0.04);
+  --shadow-md: 0 8px 24px rgba(20, 30, 42, 0.08), 0 2px 6px rgba(20, 30, 42, 0.04);
+  --shadow-modal: 0 20px 56px rgba(15, 23, 35, 0.22);
+
+  /* Layout */
+  --container-max: 1200px;
+  --header-height: 64px;
+}

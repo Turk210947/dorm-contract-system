@@ -1,0 +1,405 @@
+{
+  "schema_version": "1.0.0",
+  "description": "LINE Messaging API Flex Message JSON templates สำหรับนำเข้าเมนู Objects -> Flex Message บน console.botnoi.ai",
+  "placeholder_syntax_note": "Botnoi.AI SME Platform ใช้ไวยากรณ์ <<p_*>> สำหรับ Parameters และ <<Api_ชื่อออบเจกต์.field>> สำหรับผลลัพธ์จาก Object -> API",
+  "flex_messages": {
+    "FM_ขอความยินยอม_PDPA": {
+      "type": "flex",
+      "altText": "หนังสือขอความยินยอมข้อมูลส่วนบุคคล (PDPA) หอพักบ้านพุทธรักษา",
+      "contents": {
+        "type": "bubble",
+        "size": "mega",
+        "header": {
+          "type": "box",
+          "layout": "vertical",
+          "backgroundColor": "#15654E",
+          "paddingAll": "18px",
+          "contents": [
+            {
+              "type": "text",
+              "text": "PDPA CONSENT",
+              "color": "#B8E6D6",
+              "size": "xs",
+              "weight": "bold"
+            },
+            {
+              "type": "text",
+              "text": "ขอความยินยอมข้อมูลส่วนบุคคล",
+              "color": "#FFFFFF",
+              "size": "lg",
+              "weight": "bold",
+              "margin": "xs",
+              "wrap": true
+            },
+            {
+              "type": "text",
+              "text": "ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562",
+              "color": "#E6F4EF",
+              "size": "xs",
+              "margin": "xs",
+              "wrap": true
+            }
+          ]
+        },
+        "body": {
+          "type": "box",
+          "layout": "vertical",
+          "spacing": "md",
+          "paddingAll": "18px",
+          "contents": [
+            {
+              "type": "text",
+              "text": "หอพักบ้านพุทธรักษา เชียงใหม่ ขอรวบรวมชื่อ-นามสกุล เลขบัตรประชาชน เบอร์โทร อีเมล ที่อยู่ ผู้ติดต่อฉุกเฉิน และรูปถ่ายบัตรประชาชน เพื่อใช้จัดทำสัญญาเช่าที่พักอาศัยเท่านั้น",
+              "size": "sm",
+              "color": "#263238",
+              "wrap": true
+            },
+            {
+              "type": "separator"
+            },
+            {
+              "type": "box",
+              "layout": "vertical",
+              "spacing": "sm",
+              "contents": [
+                {
+                  "type": "text",
+                  "text": "มาตรการคุ้มครองข้อมูล 4 ด้าน",
+                  "size": "sm",
+                  "weight": "bold",
+                  "color": "#15654E"
+                },
+                {
+                  "type": "text",
+                  "text": "1. ขอความยินยอมโดยชัดแจ้งก่อนเริ่มเก็บข้อมูล",
+                  "size": "xs",
+                  "color": "#37474F",
+                  "wrap": true
+                },
+                {
+                  "type": "text",
+                  "text": "2. ปิดบังเลขบัตร ปชช. ในหน้ารายการผู้ดูแล (1-XXXX-XXXXX-12-3)",
+                  "size": "xs",
+                  "color": "#37474F",
+                  "wrap": true
+                },
+                {
+                  "type": "text",
+                  "text": "3. รูปบัตร ปชช. เก็บใน Private Drive ปิดสิทธิ์สาธารณะ พร้อมบันทึก Audit Log",
+                  "size": "xs",
+                  "color": "#37474F",
+                  "wrap": true
+                },
+                {
+                  "type": "text",
+                  "text": "4. ข้อมูลทดสอบโครงการจะถูกลบภายใน 30 วันหลังเสร็จสิ้นการประเมิน",
+                  "size": "xs",
+                  "color": "#37474F",
+                  "wrap": true
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "ท่านมีสิทธิ์ถอนความยินยอมหรือขอแก้ไข/ลบข้อมูลได้ตลอดเวลาผ่านเมนูติดต่อผู้ดูแล",
+              "size": "xxs",
+              "color": "#607D8B",
+              "wrap": true
+            }
+          ]
+        },
+        "footer": {
+          "type": "box",
+          "layout": "horizontal",
+          "spacing": "sm",
+          "paddingAll": "14px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "secondary",
+              "height": "sm",
+              "action": {
+                "type": "message",
+                "label": "ไม่ยินยอม",
+                "text": "ไม่ยินยอม"
+              }
+            },
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#15654E",
+              "height": "sm",
+              "action": {
+                "type": "message",
+                "label": "ยินยอม",
+                "text": "ยินยอม"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "FM_สรุปข้อมูลก่อนสร้างสัญญา": {
+      "type": "flex",
+      "altText": "สรุปข้อมูลผู้เช่าก่อนสร้างร่างสัญญาเช่า",
+      "contents": {
+        "type": "bubble",
+        "size": "mega",
+        "header": {
+          "type": "box",
+          "layout": "vertical",
+          "backgroundColor": "#1E293B",
+          "paddingAll": "18px",
+          "contents": [
+            {
+              "type": "text",
+              "text": "ตรวจสอบข้อมูลก่อนสร้างสัญญา",
+              "color": "#FFFFFF",
+              "size": "md",
+              "weight": "bold"
+            },
+            {
+              "type": "text",
+              "text": "กรุณาตรวจสอบความถูกต้องของข้อมูลด้านล่าง",
+              "color": "#CBD5E1",
+              "size": "xs",
+              "margin": "xs"
+            }
+          ]
+        },
+        "body": {
+          "type": "box",
+          "layout": "vertical",
+          "spacing": "sm",
+          "paddingAll": "18px",
+          "contents": [
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "ชื่อ-นามสกุล", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_prefix>><<p_full_name>>", "color": "#0F172A", "size": "xs", "weight": "bold", "flex": 6, "wrap": true }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "เลขบัตร ปชช.", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_national_id>>", "color": "#0F172A", "size": "xs", "flex": 6, "wrap": true }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "เบอร์โทรศัพท์", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_phone>>", "color": "#0F172A", "size": "xs", "flex": 6, "wrap": true }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "อีเมล", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_email>>", "color": "#0F172A", "size": "xs", "flex": 6, "wrap": true }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "ที่อยู่", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_registered_address>>", "color": "#0F172A", "size": "xs", "flex": 6, "wrap": true }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "ผู้ติดต่อฉุกเฉิน", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_emergency_name>> (<<p_emergency_phone>>)", "color": "#0F172A", "size": "xs", "flex": 6, "wrap": true }
+              ]
+            },
+            { "type": "separator", "margin": "md" },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "margin": "md",
+              "contents": [
+                { "type": "text", "text": "หมายเลขห้อง", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "ห้อง <<p_room_number>>", "color": "#15654E", "size": "sm", "weight": "bold", "flex": 6 }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "ระยะเวลาเช่า", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_lease_months>> เดือน", "color": "#0F172A", "size": "xs", "flex": 6 }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "วันเริ่มสัญญา", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<p_start_date>>", "color": "#0F172A", "size": "xs", "flex": 6 }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "รูปบัตร ปชช.", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "แนบไฟล์แล้ว (จัดเก็บแบบ Private)", "color": "#15654E", "size": "xs", "flex": 6, "wrap": true }
+              ]
+            }
+          ]
+        },
+        "footer": {
+          "type": "box",
+          "layout": "horizontal",
+          "spacing": "sm",
+          "paddingAll": "14px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "secondary",
+              "height": "sm",
+              "action": {
+                "type": "message",
+                "label": "แก้ไขข้อมูล",
+                "text": "แก้ไขข้อมูล"
+              }
+            },
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#15654E",
+              "height": "sm",
+              "action": {
+                "type": "message",
+                "label": "ยืนยันข้อมูล",
+                "text": "ยืนยันข้อมูล"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "FM_ลิงก์ลงนามสัญญาเช่า": {
+      "type": "flex",
+      "altText": "สร้างร่างสัญญาเช่าสำเร็จ กดเพื่อตรวจสอบและลงนามอิเล็กทรอนิกส์",
+      "contents": {
+        "type": "bubble",
+        "size": "mega",
+        "header": {
+          "type": "box",
+          "layout": "vertical",
+          "backgroundColor": "#15654E",
+          "paddingAll": "18px",
+          "contents": [
+            {
+              "type": "text",
+              "text": "สร้างร่างสัญญาเช่าสำเร็จ",
+              "color": "#FFFFFF",
+              "size": "lg",
+              "weight": "bold"
+            },
+            {
+              "type": "text",
+              "text": "เลขที่สัญญา: <<Api_สร้างสัญญาเช่า.contract_id>>",
+              "color": "#D1FAE5",
+              "size": "xs",
+              "margin": "xs",
+              "wrap": true
+            }
+          ]
+        },
+        "body": {
+          "type": "box",
+          "layout": "vertical",
+          "spacing": "sm",
+          "paddingAll": "18px",
+          "contents": [
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "ห้องพัก", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "ห้อง <<Api_สร้างสัญญาเช่า.room_number>>", "color": "#0F172A", "size": "sm", "weight": "bold", "flex": 6 }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "ค่าเช่ารายเดือน", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.monthly_rent>> บาท/เดือน", "color": "#0F172A", "size": "xs", "flex": 6 }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "เงินประกัน", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.security_deposit>> บาท", "color": "#0F172A", "size": "xs", "flex": 6 }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "วันเริ่มสัญญา", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.start_date>>", "color": "#0F172A", "size": "xs", "flex": 6 }
+              ]
+            },
+            {
+              "type": "box",
+              "layout": "baseline",
+              "contents": [
+                { "type": "text", "text": "วันสิ้นสุดสัญญา", "color": "#64748B", "size": "xs", "flex": 4 },
+                { "type": "text", "text": "<<Api_สร้างสัญญาเช่า.end_date>>", "color": "#0F172A", "size": "xs", "flex": 6 }
+              ]
+            },
+            { "type": "separator", "margin": "md" },
+            {
+              "type": "text",
+              "text": "กรุณากดปุ่มด้านล่างเพื่อตรวจสอบรายละเอียดสัญญาเช่าทั้ง 2 หน้า และลงลายมือชื่ออิเล็กทรอนิกส์ (เมื่อลงนามแล้วจะส่งต่อให้ผู้ดูแลหอพักลงนามตอบรับและออกไฟล์ PDF)",
+              "size": "xs",
+              "color": "#334155",
+              "wrap": true,
+              "margin": "md"
+            }
+          ]
+        },
+        "footer": {
+          "type": "box",
+          "layout": "vertical",
+          "spacing": "sm",
+          "paddingAll": "14px",
+          "contents": [
+            {
+              "type": "button",
+              "style": "primary",
+              "color": "#15654E",
+              "action": {
+                "type": "uri",
+                "label": "ตรวจสอบและลงนามสัญญา",
+                "uri": "<<Api_สร้างสัญญาเช่า.contract_url>>"
+              }
+            },
+            {
+              "type": "text",
+              "text": "สถานะ: รอผู้เช่าลงนาม (pending_tenant_sign)",
+              "size": "xxs",
+              "color": "#64748B",
+              "align": "center"
+            }
+          ]
+        }
+      }
+    }
+  }
+}

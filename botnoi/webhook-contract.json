@@ -1,0 +1,169 @@
+{
+  "schema_version": "1.0.0",
+  "description": "สัญญาเชื่อมต่อ API (Webhook Contract) ระหว่าง Botnoi.AI SME Platform (Objects -> API) และ Google Apps Script Web App Middleware",
+  "base_url_placeholder": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec",
+  "gas_cors_and_redirect_note": "Botnoi เรียกจากฝั่ง Server-to-Server จึงไม่มีปัญหา CORS ของเบราว์เซอร์ แต่สำหรับคำขอ POST ให้ใช้ HTTP 302 redirect follow (มาตรฐานของ Apps Script Web App) และส่ง Content-Type: application/json หรือ text/plain",
+  "botnoi_api_verification_rule": "ตรวจสอบ Response Status Code ต้องเป็น 200 และรองรับผลลัพธ์ JSON ระดับบนสุดแบบแบน (Flat Top-Level JSON) เพื่อใช้งานตัวแปร <<Api_ชื่อออบเจกต์.field>> ได้โดยตรง",
+  "apis": {
+    "Api_เช็คห้องว่าง": {
+      "botnoi_object_name": "Api_เช็คห้องว่าง",
+      "method": "GET",
+      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec?action=listAvailableRooms",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "query_params": {
+        "action": "listAvailableRooms"
+      },
+      "expected_status": 200,
+      "response_example": {
+        "ok": true,
+        "count": 5,
+        "rooms": [
+          {
+            "room_number": "101",
+            "floor": 1,
+            "room_type": "Standard พัดลม",
+            "monthly_rent": 3200,
+            "security_deposit": 3200,
+            "advance_rent": 3200,
+            "water_rate": 18,
+            "electric_rate": 7,
+            "status": "available"
+          }
+        ],
+        "reply_text": "ห้องว่างขณะนี้:\n- ห้อง 101 (ชั้น 1) ค่าเช่า 3,200 บาท/เดือน เงินประกัน 3,200 บาท"
+      },
+      "botnoi_variables_exposed": [
+        "<<Api_เช็คห้องว่าง.ok>>",
+        "<<Api_เช็คห้องว่าง.count>>",
+        "<<Api_เช็คห้องว่าง.reply_text>>"
+      ]
+    },
+    "Api_สร้างสัญญาเช่า": {
+      "botnoi_object_name": "Api_สร้างสัญญาเช่า",
+      "method": "POST",
+      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "request_body_template": {
+        "action": "botnoiCreateContract",
+        "webhook_secret": "<<BOTNOI_WEBHOOK_SECRET>>",
+        "payload": {
+          "pdpa_consent": "<<p_pdpa_consent>>",
+          "line_user_id": "<<user_id>>",
+          "prefix": "<<p_prefix>>",
+          "full_name": "<<p_full_name>>",
+          "national_id": "<<p_national_id>>",
+          "phone": "<<p_phone>>",
+          "email": "<<p_email>>",
+          "registered_address": "<<p_registered_address>>",
+          "emergency_name": "<<p_emergency_name>>",
+          "emergency_phone": "<<p_emergency_phone>>",
+          "room_number": "<<p_room_number>>",
+          "lease_months": "<<p_lease_months>>",
+          "start_date": "<<p_start_date>>",
+          "id_card_image_url": "<<p_id_card_image>>",
+          "is_test_data": true
+        }
+      },
+      "flat_request_body_alternative": {
+        "pdpa_consent": "<<p_pdpa_consent>>",
+        "line_user_id": "<<user_id>>",
+        "prefix": "<<p_prefix>>",
+        "full_name": "<<p_full_name>>",
+        "national_id": "<<p_national_id>>",
+        "phone": "<<p_phone>>",
+        "email": "<<p_email>>",
+        "registered_address": "<<p_registered_address>>",
+        "emergency_name": "<<p_emergency_name>>",
+        "emergency_phone": "<<p_emergency_phone>>",
+        "room_number": "<<p_room_number>>",
+        "lease_months": "<<p_lease_months>>",
+        "start_date": "<<p_start_date>>",
+        "id_card_image_url": "<<p_id_card_image>>",
+        "id_card_message_id": "<<message_id>>"
+      },
+      "server_side_guarantees": [
+        "ตรวจสอบ pdpa_consent === true หรือ 'ยินยอม' ก่อนบันทึกข้อมูลทุกครั้ง",
+        "ตรวจสอบเลขบัตรประชาชน 13 หลักด้วยอัลกอริทึม mod-11 ของกรมการปกครอง",
+        "ดึงค่าเช่ารายเดือน เงินประกัน ค่าเช่าล่วงหน้า ค่าน้ำ และค่าไฟ จากแท็บ Rooms ฝั่งเซิร์ฟเวอร์เท่านั้น (ไม่เชื่อค่าจากไคลเอนต์)",
+        "คำนวณ end_date จาก start_date + lease_months - 1 วัน",
+        "บันทึกรูปบัตรประชาชนลง Private Google Drive (DriveApp.Access.PRIVATE, Permission.NONE)",
+        "ล็อกการเขียนแถวด้วย LockService.getScriptLock() เพื่อป้องกันเลขที่สัญญาซ้ำ",
+        "บันทึก Audit Log รายการ CREATE_CONTRACT_CHATBOT"
+      ],
+      "expected_status": 200,
+      "response_example_success": {
+        "Result": "Added",
+        "ok": true,
+        "contract_id": "DC-2026-0005",
+        "contract_token": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "contract_url": "https://<<WEB_APP_HOST>>/#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "room_number": "201",
+        "monthly_rent": 4200,
+        "security_deposit": 4200,
+        "start_date": "2027-01-01",
+        "end_date": "2027-12-31",
+        "reply_text": "สร้างร่างสัญญาเช่าเลขที่ DC-2026-0005 ห้อง 201 สำเร็จ กรุณากดลิงก์เพื่อตรวจสอบและลงนามอิเล็กทรอนิกส์"
+      },
+      "response_example_error": {
+        "Result": "Error",
+        "ok": false,
+        "contract_id": "",
+        "contract_token": "",
+        "contract_url": "",
+        "room_number": "201",
+        "monthly_rent": 0,
+        "security_deposit": 0,
+        "start_date": "",
+        "end_date": "",
+        "reply_text": "ไม่สามารถสร้างสัญญาได้: เลขประจำตัวประชาชนไม่ถูกต้อง",
+        "error": "INVALID_NATIONAL_ID"
+      },
+      "botnoi_variables_exposed": [
+        "<<Api_สร้างสัญญาเช่า.Result>>",
+        "<<Api_สร้างสัญญาเช่า.ok>>",
+        "<<Api_สร้างสัญญาเช่า.contract_id>>",
+        "<<Api_สร้างสัญญาเช่า.contract_token>>",
+        "<<Api_สร้างสัญญาเช่า.contract_url>>",
+        "<<Api_สร้างสัญญาเช่า.room_number>>",
+        "<<Api_สร้างสัญญาเช่า.monthly_rent>>",
+        "<<Api_สร้างสัญญาเช่า.security_deposit>>",
+        "<<Api_สร้างสัญญาเช่า.start_date>>",
+        "<<Api_สร้างสัญญาเช่า.end_date>>",
+        "<<Api_สร้างสัญญาเช่า.reply_text>>",
+        "<<Api_สร้างสัญญาเช่า.error>>"
+      ]
+    },
+    "Api_เช็คสถานะสัญญา": {
+      "botnoi_object_name": "Api_เช็คสถานะสัญญา",
+      "method": "GET",
+      "url": "https://script.google.com/macros/s/<<DEPLOYMENT_ID>>/exec?action=checkContractStatus&line_user_id=<<user_id>>",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "query_params": {
+        "action": "checkContractStatus",
+        "line_user_id": "<<user_id>>"
+      },
+      "expected_status": 200,
+      "response_example": {
+        "ok": true,
+        "contract_id": "DC-2026-0005",
+        "room_number": "201",
+        "status": "pending_tenant_sign",
+        "contract_url": "https://<<WEB_APP_HOST>>/#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90",
+        "reply_text": "สัญญาล่าสุดเลขที่ DC-2026-0005 ห้อง 201 สถานะ: รอผู้เช่าลงนาม\nลิงก์ตรวจสอบและลงนาม: https://<<WEB_APP_HOST>>/#/contract/a1b2c3d4e5f60718293a4b5c6d7e8f90"
+      },
+      "botnoi_variables_exposed": [
+        "<<Api_เช็คสถานะสัญญา.ok>>",
+        "<<Api_เช็คสถานะสัญญา.contract_id>>",
+        "<<Api_เช็คสถานะสัญญา.status>>",
+        "<<Api_เช็คสถานะสัญญา.contract_url>>",
+        "<<Api_เช็คสถานะสัญญา.reply_text>>"
+      ]
+    }
+  }
+}

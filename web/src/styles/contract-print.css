@@ -1,0 +1,63 @@
+/* A4 print rules for 2-page Thai dormitory rental contracts */
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+@media print {
+  html,
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  header,
+  nav,
+  footer,
+  .app-header,
+  .app-footer,
+  .app-sidebar,
+  .tenant-hero,
+  .tenant-stepper,
+  .tenant-action-card,
+  .tenant-summary-card,
+  .admin-toolbar,
+  .modal-header,
+  .modal-footer {
+    display: none !important;
+  }
+
+  .contract-document-root {
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: visible !important;
+  }
+
+  .contract-a4-page {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
+    padding: 16mm 18mm !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-sizing: border-box !important;
+  }
+
+  .contract-a4-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
