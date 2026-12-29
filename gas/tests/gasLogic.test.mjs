@@ -1352,3 +1352,114 @@ test('10. extractSlotsFromContractHistory_ strips Markdown bold (**) and backtic
   assert.equal(extracted.lease_months, '12');
   assert.equal(extracted.start_date, '2027-01-01');
 });
+
+test('11. extractSlotsFromContractHistory_ extracts comma-separated Thai prose without colons and standalone prefix/emergency turns', () => {
+  const env = createGasMockEnv();
+  const id = makeValidThaiId('110070012345');
+
+  // (a) Comma-separated Thai prose without colons (live Botnoi Test mode after image upload)
+  const proseHistory = [
+    { role: 'assistant', content: 'กรุณาแจ้งข้อมูลผู้เช่าและรูปบัตรประชาชน' },
+    {
+      role: 'user',
+      content:
+        'ยินยอมครับ ข้อมูลผู้เช่าทั้งหมด: คำนำหน้า นาย, ชื่อ-นามสกุล ทดสอบ ระบบบอท, ' +
+        `เลขบัตรประชาชน ${id}, เบอร์โทร 0812345678, อีเมล test-is662110063@example.com, ` +
+        'ที่อยู่ตามทะเบียนบ้าน 168/9 หมู่ 2 ต.สุเทพ อ.เมืองเชียงใหม่ 50200, ' +
+        'ผู้ติดต่อฉุกเฉิน สมชาย ทดสอบ เบอร์ 0898765432, เลือกห้อง 201, ' +
+        'ระยะเวลาเช่า 12 เดือน, วันเริ่มสัญญา 2027-01-01',
+    },
+  ];
+  const fromProse = env.context.extractSlotsFromContractHistory_(proseHistory);
+  assert.equal(fromProse.pdpa_consent, 'ยินยอม');
+  assert.equal(fromProse.prefix, 'นาย');
+  assert.equal(fromProse.full_name, 'ทดสอบ ระบบบอท');
+  assert.equal(fromProse.national_id, id);
+  assert.equal(fromProse.phone, '0812345678');
+  assert.equal(fromProse.email, 'test-is662110063@example.com');
+  assert.equal(fromProse.registered_address, '168/9 หมู่ 2 ต.สุเทพ อ.เมืองเชียงใหม่ 50200');
+  assert.equal(fromProse.emergency_name, 'สมชาย ทดสอบ');
+  assert.equal(fromProse.emergency_phone, '0898765432');
+  assert.equal(fromProse.room_number, '201');
+  assert.equal(fromProse.lease_months, '12');
+  assert.equal(fromProse.start_date, '2027-01-01');
+
+  // (b) Standalone prefix turns (นาย / นาง / นางสาว) and "Name / 0xxxxxxxxx" emergency contact turn
+  const standaloneHistory = [
+    { role: 'user', content: 'ยินยอม' },
+    { role: 'assistant', content: 'เลือกคำนำหน้าชื่อ' },
+    { role: 'user', content: 'นาย' },
+    { role: 'assistant', content: 'กรุณาระบุชื่อผู้ติดต่อฉุกเฉินและเบอร์โทร' },
+    { role: 'user', content: 'สมชาย ทดสอบ / 0898765432' },
+  ];
+  const fromStandalone = env.context.extractSlotsFromContractHistory_(standaloneHistory);
+  assert.equal(fromStandalone.prefix, 'นาย');
+  assert.equal(fromStandalone.emergency_name, 'สมชาย ทดสอบ');
+  assert.equal(fromStandalone.emergency_phone, '0898765432');
+
+  const standaloneMrs = env.context.extractSlotsFromContractHistory_([
+    { role: 'user', content: 'นาง' },
+  ]);
+  assert.equal(standaloneMrs.prefix, 'นาง');
+
+  const standaloneMs = env.context.extractSlotsFromContractHistory_([
+    { role: 'user', content: 'นางสาว' },
+  ]);
+  assert.equal(standaloneMs.prefix, 'นางสาว');
+});
+
+test('12. botnoiCreateContract persists prefix, full_name, address, and emergency contact from Type:JSON comma-separated prose after image upload', () => {
+  const env = createGasMockEnv();
+  env.context.setupSystem();
+  const id = makeValidThaiId('110070012345');
+
+  const history = [
+    { role: 'assistant', content: 'ขอความยินยอม PDPA: ท่านยินยอมหรือไม่ยินยอมครับ?' },
+    { role: 'user', content: 'ยินยอม' },
+    { role: 'assistant', content: 'กรุณาอัปโหลดรูปบัตรประชาชนและยืนยันข้อมูล' },
+    {
+      role: 'user',
+      content:
+        'ยินยอมครับ ข้อมูลผู้เช่าทั้งหมด: คำนำหน้า นาย, ชื่อ-นามสกุล ทดสอบ ระบบบอท, ' +
+        `เลขบัตรประชาชน ${id}, เบอร์โทร 0812345678, อีเมล test-is662110063@example.com, ` +
+        'ที่อยู่ตามทะเบียนบ้าน 168/9 หมู่ 2 ต.สุเทพ อ.เมืองเชียงใหม่ 50200, ' +
+        'ผู้ติดต่อฉุกเฉิน สมชาย ทดสอบ เบอร์ 0898765432, เลือกห้อง 201, ' +
+        'ระยะเวลาเช่า 12 เดือน, วันเริ่มสัญญา 2027-01-01',
+    },
+    {
+      role: 'assistant',
+      content: [
+        '- **ความยินยอม PDPA:** ยินยอม',
+        `- **เลขบัตรประชาชน:** \`${id}\``,
+        '- **ห้องพัก:** 201',
+        '- **ระยะเวลาเช่า:** 12 เดือน',
+        '- **วันเริ่มสัญญา:** `2027-01-01`',
+      ].join('\n'),
+    },
+    { role: 'user', content: 'ยืนยันข้อมูล' },
+  ];
+
+  const res = env.invokePost({
+    action: 'botnoiCreateContract',
+    customer_id: 'CUST_LIVE_PROSE',
+    p_image_url: 'https://bn-sme-production-ap-southeast-1.s3.amazonaws.com/test/midflow-id.png',
+    is_test_data: true,
+    contract_history: history,
+  }, { fmt: 'json' });
+
+  assert.equal(res.ok, true);
+  assert.equal(res.Result, 'Added');
+  assert.equal(res.room_number, '201');
+  assert.equal(res.monthly_rent, 4200);
+
+  const saved = env.context.listContractsRaw_().find((c) => c.contract_id === res.contract_id);
+  assert.ok(saved);
+  assert.equal(saved.prefix, 'นาย');
+  assert.equal(saved.full_name, 'ทดสอบ ระบบบอท');
+  assert.equal(saved.registered_address, '168/9 หมู่ 2 ต.สุเทพ อ.เมืองเชียงใหม่ 50200');
+  assert.equal(saved.emergency_name, 'สมชาย ทดสอบ');
+  assert.equal(saved.emergency_phone, '0898765432');
+  assert.equal(saved.national_id, id);
+  assert.equal(saved.phone, '0812345678');
+  assert.equal(saved.email, 'test-is662110063@example.com');
+});

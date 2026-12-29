@@ -33,16 +33,16 @@ dorm-contract-system/
 │   ├── README.md                     # คู่มือติดตั้ง Apps Script ทีละขั้นตอน
 │   └── tests/gasLogic.test.mjs       # Node 22 built-in test runner
 ├── botnoi/                           # Botnoi SME Platform v6.46.0 & LINE OA Blueprint
-│   ├── botnoi-project-blueprint.json # Unified AI_* Architecture v6.46.0 (4 AI_*, 3 API_*, 5 QRP_*, 2 FX_*, RM_dorm_main)
+│   ├── botnoi-project-blueprint.json # Unified AI_* Architecture v6.46.0 (4 AI_*, 3 API_*, 5 QRP_*, 2 FX_*, RM_dorm_main, mp_image)
 │   ├── line-flex-templates.json      # LINE Flex Message JSONs
-│   ├── webhook-contract.json         # API request/response contract (&fmt=json, loose-JSON)
+│   ├── webhook-contract.json         # API request/response contract (&fmt=json, loose-JSON, contract_hist)
 │   └── SETUP_GUIDE.md                # คู่มือตั้งค่า LINE OA + Botnoi Console v6.46.0
 ├── deliverables/                     # ชุดเอกสารและผลทดสอบสอบจบ IS 662110063 (สร้างและเก็บไว้ในเครื่อง Local — อยู่ใน .gitignore)
 │   ├── diagrams/                     # แผนภาพ 6 ชุด (.mmd/.svg/.png ≥2400px: Use-Case, 2 Swimlanes, 5-Layer Botnoi, Arch, ER)
 │   ├── report/                       # เล่มรายงาน 5 บท (.md/.docx) & ไฟล์ประเมินผลผูกสูตร (.xlsx)
 │   ├── slides/                       # สไลด์สอบจบ 19 หน้า (.pptx) & บทพูด/Q&A (.md)
-│   ├── screenshots/                  # ภาพหน้าจอระบบจริง 5 ภาพ (01–05)
-│   └── test-results/                 # ผลทดสอบอัตโนมัติ, Live E2E JSON, rm_dorm_main.png, ตัวอย่าง PDF TC-09
+│   ├── screenshots/                  # ภาพหน้าจอระบบจริง 7 ภาพ (01–07)
+│   └── test-results/                 # ผลทดสอบอัตโนมัติ (GAS 11/11, Integration 20/20, Web 29/29, Botnoi 6/6 PASS), Live E2E JSON, rm_dorm_main.png, ตัวอย่าง PDF TC-09
 ├── docs/
 │   ├── architecture/system-diagrams.md  # Mermaid diagrams (Architecture, DFD, ER, Sequence, PDPA)
 │   ├── deployment/DEPLOYMENT_GUIDE.md   # คู่มือ Deploy ครบวงจร (GAS + GitHub Pages/Vercel + LINE)
@@ -77,10 +77,10 @@ npm run dev
 ### 2. รันชุดทดสอบทั้งหมด (Automated Verification)
 
 ```bash
-# ทดสอบ Google Apps Script Logic (Node 22 built-in runner)
+# ทดสอบ Google Apps Script Logic (Node 22+ built-in runner: 11/11 PASS)
 node --test gas/tests/gasLogic.test.mjs
 
-# ทดสอบ Integration 20 กรณีผู้เช่า (Data Accuracy >= 95%, Process Success >= 90%)
+# ทดสอบ Integration 20 กรณีผู้เช่า (20/20 [320/320] PASS; Data Accuracy >= 95%, Process Success >= 90%)
 node docs/is-evaluation/integration-test-runner.mjs
 
 # ทดสอบและ Build เว็บแอปพลิเคชัน (Vitest 29/29 + tsc + vite build)
@@ -88,6 +88,8 @@ cd web
 npm test -- --run
 npm run build
 ```
+
+> **Live Botnoi E2E:** ผ่านครบ **6/6 PASS** (`contract_hist` `Type: JSON · Can Overwrite` + `mp_image` -> `AI_Contract` jump-to-step-13 + plain-text no-`**` summary rule) — รายละเอียดบันทึกไว้ใน `deliverables/test-results/` และภาพหน้าจอ `01–07` ใน `deliverables/screenshots/`.
 
 ---
 

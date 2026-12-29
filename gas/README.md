@@ -14,7 +14,7 @@
 | `SheetsRepo.gs` | จัดการอ่าน/เขียน Google Sheets ทั้ง 5 แท็บ พร้อมจัดรูปแบบ Text (`@`) ป้องกันเลขศูนย์นำหน้าหาย |
 | `DriveService.gs` | ดาวน์โหลดและบันทึกรูปบัตรประชาชนจาก Botnoi URL / LINE Content API / Base64 ลง Private Drive (`Access.PRIVATE`, `Permission.NONE`) |
 | `PdpaService.gs` | ตรวจเลขบัตร ปชช. mod-11, Masking (`1-XXXX-XXXXX-12-3`), Audit Log, SHA-256 Integrity Hash และระบบลบข้อมูลทดสอบ (`purgeTestData`) |
-| `BotnoiWebhook.gs` | Endpoint รับข้อมูลจาก Botnoi (`Result: "Added"`) ดึงราคาห้องจากแท็บ `Rooms` เสมอ และเช็คสถานะสัญญา |
+| `BotnoiWebhook.gs` | Endpoint รับข้อมูลจาก Botnoi (`Result: "Added"`), ทำความสะอาดพารามิเตอร์, Parse `contract_hist` (`Type: JSON` / prose / standalone fallback), ดึงราคาห้องจากแท็บ `Rooms` เสมอ และเช็คสถานะสัญญา |
 | `Code.gs` | Web App Router (`doGet` / `doPost`) ป้องกันทุก Admin Action ด้วย `requireAdmin(sessionToken)` -> `401` |
 | `tests/gasLogic.test.mjs` | ชุดทดสอบ Unit/Integration ด้วย Node.js 22 (`node:test`) พร้อม Mock Services |
 
@@ -84,17 +84,18 @@
 
 ## ขั้นตอนที่ 4: ตั้งค่าเชื่อมโยง Web App และ LINE OA / Botnoi
 
-### 4.1 ตั้งค่า URL หน้าเว็บลงนาม (`WEB_APP_BASE_URL`)
+### 4.1 ตั้งค่า URL หน้าเว็บลงนาม (`WEB_APP_BASE_URL` และ `GAS_WEB_APP_URL`)
 รันฟังก์ชันใน `Setup.gs` (หรือแก้ใน Project Settings -> Script Properties):
 ```javascript
-setWebAppBaseUrl("https://your-username.github.io/dorm-contract-system");
+setWebAppBaseUrl("https://turk210947.github.io/dorm-contract-system");
+setGasWebAppUrl("https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec");
 ```
 *(หากใช้ Vercel ให้ใส่ URL Vercel แทน)* ลิงก์ลงนามที่ส่งกลับไป Botnoi จะอยู่ในรูปแบบ:
-`https://.../dorm-contract-system/#/contract/<contract_token>`
+`https://turk210947.github.io/dorm-contract-system/?gas=<encoded_exec_url>#/contract/<contract_token>`
 
 ### 4.2 ตั้งค่า LINE Channel Access Token (กรณีรับรูปบัตรจาก LINE Content API)
 ```javascript
-setLineChannelAccessToken("YOUR_LINE_CHANNEL_ACCESS_TOKEN");
+setLineChannelAccessToken("<LINE_CHANNEL_ACCESS_TOKEN>");
 ```
 
 ### 4.3 ตั้งค่า Webhook Secret (ตัวเลือกเสริมด้านความปลอดภัย)
@@ -107,11 +108,14 @@ setLineChannelAccessToken("YOUR_LINE_CHANNEL_ACCESS_TOKEN");
 2. สลับโหมดเป็น **Live GAS Backend**
 3. วาง **Web app URL** แล้วกด **ทดสอบการเชื่อมต่อ** (หน้าเว็บส่ง `POST` แบบ `Content-Type: text/plain;charset=utf-8` เพื่อเลี่ยง CORS preflight)
 
-### 4.5 เชื่อมต่อกับ Botnoi SME Platform (`console.botnoi.ai`)
-- `Api_เช็คห้องว่าง` (GET): `https://script.google.com/macros/s/.../exec?action=listAvailableRooms`
-- `Api_เช็คสถานะสัญญา` (GET): `https://script.google.com/macros/s/.../exec?action=checkContractStatus&line_user_id=<<user_id>>`
-- `Api_สร้างสัญญาเช่า` (POST): `https://script.google.com/macros/s/.../exec` (ส่ง JSON body ตามคู่มือ `botnoi/SETUP_GUIDE.md`)
-  - Response จะเป็น **Flat top-level JSON** ที่มี `"Result": "Added"`, `"contract_id"`, `"contract_url"`, `"room_number"`, `"monthly_rent"`, `"security_deposit"`, `"start_date"`, `"end_date"`, `"reply_text"` สามารถอ้างอิงใน Botnoi Flex Message ด้วย `<<Api_สร้างสัญญาเช่า.contract_url>>` ได้ทันที
+### 4.5 เชื่อมต่อกับ Botnoi SME Platform `v6.46.0` (`console.botnoi.ai`)
+ใช้ชื่อ API Object ภาษาอังกฤษมาตรฐานพร้อมต่อท้าย **`&fmt=json`** เสมอ (คืนค่า pure UTF-8 JSON):
+- **`API_List_Rooms`** (`GET`): `https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?action=listAvailableRooms&fmt=json`
+- **`API_Check_Status`** (`GET`): `https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?action=checkContractStatus&customer_id=<<customer_id>>&fmt=json`
+- **`API_Create_Contract`** (`POST`): `https://script.google.com/macros/s/<DEPLOYMENT_ID>/exec?fmt=json` (ส่ง Flat UTF-8 JSON ตามคู่มือ `botnoi/SETUP_GUIDE.md` โดยใช้ Global Parameter **`contract_hist`** `Type: JSON · Can Overwrite`, initial value `{"init":true}` และวางคีย์ **`"contract_history": "<<contract_hist>>"`** เป็น **KEY สุดท้าย** เสมอ)
+  - Response จะเป็น **Flat top-level JSON** ที่มี `"Result": "Added"`, `"contract_id"`, `"contract_url"`, `"room_number"`, `"monthly_rent"`, `"security_deposit"`, `"start_date"`, `"end_date"`, `"reply_text"` สามารถอ้างอิงใน Botnoi ด้วย `<<API_Create_Contract.contract_url>>` ได้ทันที
+  - การรับรูปบัตรประชาชนระหว่างโฟลว์: `mp_image` ส่งตรงเข้า `AI_Contract` (ไม่รีเซ็ตประวัติ) โดยใช้ `<<p_image_url>>` และกฎ jump-to-step-13 พร้อมสรุปข้อมูลแบบ plain-text (ไม่มี Markdown `**`)
+  - *(Legacy Thai aliases เดิม `Api_เช็คห้องว่าง` / `Api_เช็คสถานะสัญญา` / `Api_สร้างสัญญาเช่า` และ Payload แบบเดิมยังคงรองรับเพื่อความเข้ากันได้ย้อนหลังเท่านั้น — แนะนำใช้ชื่อ `API_*` ภาษาอังกฤษด้านบน)*
 
 ---
 
@@ -137,7 +141,7 @@ clasp push
 
 ## การรันชุดทดสอบอัตโนมัติ (Local Verification)
 
-ทดสอบโค้ด `.gs` ทั้งหมดด้วย Node.js 22 (ไม่ต้องติดตั้งแพ็กเกจเพิ่ม):
+ทดสอบโค้ด `.gs` ทั้งหมดด้วย Node.js 22+ (ไม่ต้องติดตั้งแพ็กเกจเพิ่ม — **11/11 PASS**):
 
 ```bash
 node --test gas/tests/gasLogic.test.mjs

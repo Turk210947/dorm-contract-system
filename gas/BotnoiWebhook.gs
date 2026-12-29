@@ -371,6 +371,73 @@ function extractSlotsFromContractHistory_(historyText) {
     }
   }
 
+  // Inline comma-separated Thai prose (without colons) & standalone prefix / emergency turns
+  var fallback = {};
+  for (var fi = 0; fi < userLines.length; fi++) {
+    var rawUserLine = userLines[fi];
+    var standalonePrefixMatch = /^(นาย|นางสาว|นาง)$/.exec(rawUserLine);
+    if (standalonePrefixMatch) {
+      fallback.prefix = standalonePrefixMatch[1];
+      continue;
+    }
+
+    var slashEmergencyMatch = /^([ก-๙a-zA-Z\s().]{2,80}?)\s*\/\s*(0[2-9](?:[-\s]?\d){7,8})$/.exec(rawUserLine);
+    if (slashEmergencyMatch) {
+      var slashPhone = stripDigits_(slashEmergencyMatch[2]);
+      if (validatePhoneGas_(slashPhone)) {
+        fallback.emergency_name = slashEmergencyMatch[1].trim();
+        fallback.emergency_phone = slashPhone;
+        continue;
+      }
+    }
+
+    if (rawUserLine.indexOf(',') !== -1) {
+      var clauses = rawUserLine.split(/\s*,\s*/);
+      for (var ci = 0; ci < clauses.length; ci++) {
+        var clause = clauses[ci].trim();
+        if (ci === 0) {
+          clause = clause.replace(/^[^:：]+[:：]\s*/, '').trim();
+        }
+        var pfxMatch = /^คำนำหน้า\s*[:：]?\s*(นาย|นางสาว|นาง)(?:\s|$)/.exec(clause);
+        if (pfxMatch) {
+          fallback.prefix = pfxMatch[1];
+          continue;
+        }
+        var fnMatch = /^ชื่อ-?นามสกุล\s*[:：]?\s*(.+)$/.exec(clause);
+        if (fnMatch) {
+          fallback.full_name = cleanBotnoiParam_(fnMatch[1]);
+          continue;
+        }
+        var addrMatch = /^ที่อยู่ตามทะเบียนบ้าน\s*[:：]?\s*(.+)$/.exec(clause);
+        if (addrMatch) {
+          fallback.registered_address = cleanBotnoiParam_(addrMatch[1]);
+          continue;
+        }
+        var emgMatch = /^ผู้ติดต่อฉุกเฉิน\s*[:：]?\s*(.+?)(?:\s*(?:เบอร์(?:โทร|ฉุกเฉิน)?|โทร|\/)\s*[:：]?\s*(0[2-9](?:[-\s]?\d){7,8}))?$/.exec(clause);
+        if (emgMatch) {
+          var emgName = cleanBotnoiParam_(emgMatch[1]);
+          if (emgName) fallback.emergency_name = emgName;
+          if (emgMatch[2]) {
+            var emgDigits = stripDigits_(emgMatch[2]);
+            if (validatePhoneGas_(emgDigits)) fallback.emergency_phone = emgDigits;
+          }
+          continue;
+        }
+      }
+    }
+  }
+  if (!result.prefix && fallback.prefix) result.prefix = fallback.prefix;
+  if (!result.full_name && fallback.full_name) result.full_name = fallback.full_name;
+  if (!result.registered_address && fallback.registered_address) {
+    result.registered_address = fallback.registered_address;
+  }
+  if (!result.emergency_name && fallback.emergency_name) {
+    result.emergency_name = fallback.emergency_name;
+  }
+  if (!result.emergency_phone && fallback.emergency_phone) {
+    result.emergency_phone = fallback.emergency_phone;
+  }
+
   // 13-digit mod-11 National ID
   if (!result.national_id) {
     var nidRegex = /(?:\b|^)(\d{13}|\d-\d{4}-\d{5}-\d{2}-\d)(?:\b|$)/g;

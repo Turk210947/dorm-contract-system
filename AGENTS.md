@@ -19,8 +19,9 @@ description: Project-specific safety, privacy, and verification guardrails for �
    - Never change Private Drive sharing permissions away from `DriveApp.Access.PRIVATE` + `Permission.NONE`.
    - Always mask Thai National IDs (`1-XXXX-XXXXX-12-3`) in list payloads, dashboards, and public status endpoints.
 5. **Botnoi v6.46.0 Architecture & Omnichannel Policy:**
-   - Use Unified `AI_*` agents (`AI_Dorm_Info`, `AI_Contract`, `AI_Contract_Status`, `AI_Handoff_Admin`) with `Collect Historical Messages To Parameter` and reset-before-entry (`<!<<var>>|null!>`) — never `DL_*` slot capture for `API_*` writes.
-   - Append `&fmt=json` on all `API_*` endpoints so responses stay pure UTF-8 JSON (never `line_payload` or `response_type: "object"`).
-   - Place `contract_history` as the **last key** in flat UTF-8 `POST` JSON payloads and keep `parseLooseJsonBody_()` + `cleanBotnoiParam_()` + turn-boundary slicing active in GAS.
+   - Use Unified `AI_*` agents (`AI_Dorm_Info`, `AI_Contract`, `AI_Contract_Status`, `AI_Handoff_Admin`) with `Collect Historical Messages To Parameter` stored in Global Parameter **`contract_hist`** (`Type: JSON · Can Overwrite`, initial value `{"init":true}`) and reset-before-entry (`<!<<contract_hist>>|null!>`, `<!<<last_image_url>>|null!>`, `<!<<handoff_reason>>|null!>`) — never `DL_*` slot capture for `API_*` writes.
+   - Route `mp_image` directly to `AI_Contract` (no history reset, no `last_image_url` overwrite macro); inside `AI_Contract`, read mid-flow `<<p_image_url>>` with the jump-to-step-13 rule and output a **plain-text summary (no Markdown `**` bold)** so both structured and prose slots extract cleanly.
+   - Append `&fmt=json` on all `API_*` endpoints (`API_List_Rooms`, `API_Check_Status`, `API_Create_Contract`) so responses stay pure UTF-8 JSON (never `line_payload` or `response_type: "object"`).
+   - Keep the API POST body key **`"contract_history": "<<contract_hist>>"`** as the **last key** in flat UTF-8 `POST` JSON payloads and keep `parseLooseJsonBody_()` + `cleanBotnoiParam_()` + turn-boundary slicing + prose/standalone fallback extraction active in GAS.
    - Keep `Auto-match user language (TH/EN)` and anti-greeting mid-flow rules active across all `AI_*` agents; keep all button labels `<= 20` characters.
    - Keep approved dormitory room pricing and rules authoritative in Google Sheets (`Rooms` / `DormSettings`) and synced with Botnoi Global Parameter `Dorm_info` (`Fixed · JSON`); never ingest confidential tenant records or secrets into public JSON parameters or RAG.
