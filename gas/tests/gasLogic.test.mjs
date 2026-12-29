@@ -1212,3 +1212,143 @@ test('8. Botnoi v6.46.0: loose-JSON parsing, null/placeholder cleanup, turn-boun
   assert.equal(env.context.cleanBotnoiParam_('<<last_image_url>>'), '');
   assert.equal(env.context.cleanBotnoiParam_('  ห้อง 201  '), 'ห้อง 201');
 });
+
+test('9. Botnoi v6.46.0 Type:JSON contract_history: parses JSON message arrays and loose-JSON quoted arrays without false-positive bot PDPA prompt decline', () => {
+  const env = createGasMockEnv();
+  env.context.setupSystem();
+  env.context.setLineChannelAccessToken('line-token-v646-json');
+
+  const idA = makeValidThaiId('110070012345');
+  const idB = makeValidThaiId('150990123456');
+
+  // Sub-case A: contract_history arrives as a parsed JSON array of message objects
+  const historyArrayA = [
+    { role: 'assistant', content: 'ขอความยินยอม PDPA: ท่านยินยอมหรือไม่ยินยอมครับ?' },
+    { role: 'user', content: 'ยินยอม' },
+    {
+      role: 'assistant',
+      content: [
+        'สรุปข้อมูลทั้งหมด:',
+        'ความยินยอม PDPA: ยินยอม',
+        'คำนำหน้า: นาย',
+        'ชื่อ-นามสกุล: ทดสอบ ระบบบอท',
+        `เลขบัตรประชาชน: ${idA}`,
+        'เบอร์โทร: 0812345678',
+        'อีเมล: test-is662110063@example.com',
+        'ที่อยู่ตามทะเบียนบ้าน: 168/9 หมู่ 2 ต.สุเทพ อ.เมืองเชียงใหม่ 50200',
+        'ผู้ติดต่อฉุกเฉิน: สมชาย ทดสอบ',
+        'เบอร์ฉุกเฉิน: 0898765432',
+        'ห้องพัก: 201',
+        'ระยะเวลาเช่า: 12',
+        'วันเริ่มสัญญา: 2027-01-01',
+        'รูปบัตร: https://bn-sme-production-ap-southeast-1.s3.amazonaws.com/test/id.png',
+      ].join('\n'),
+    },
+    { role: 'user', content: 'ยืนยันข้อมูล' },
+  ];
+
+  const resA = env.invokePost({
+    action: 'botnoiCreateContract',
+    customer_id: 'CUST_JSON_A',
+    p_image_url: '<<p_image_url>>',
+    last_image_url: '',
+    is_test_data: true,
+    contract_history: historyArrayA,
+  }, { fmt: 'json' });
+  assert.equal(resA.ok, true);
+  assert.equal(resA.Result, 'Added');
+  assert.equal(resA.room_number, '201');
+  assert.equal(resA.monthly_rent, 4200);
+  assert.equal(resA.start_date, '2027-01-01');
+  assert.equal(resA.end_date, '2027-12-31');
+
+  // Sub-case B: Raw loose-JSON body where Botnoi substitutes unescaped JSON array inside quotes
+  const historyArrayB = [
+    { role: 'assistant', content: 'ท่านยินยอมหรือไม่ยินยอมครับ?' },
+    { role: 'user', content: 'ยินยอม' },
+    {
+      role: 'assistant',
+      content:
+        'ความยินยอม PDPA: ยินยอม\n' +
+        'คำนำหน้า: นางสาว\n' +
+        'ชื่อ-นามสกุล: มาลี เจสัน\n' +
+        `เลขบัตรประชาชน: ${idB}\n` +
+        'เบอร์โทร: 0823456789\n' +
+        'อีเมล: malee@example.com\n' +
+        'ที่อยู่ตามทะเบียนบ้าน: 99 ถ.ห้วยแก้ว เชียงใหม่ 50200\n' +
+        'ผู้ติดต่อฉุกเฉิน: สมหญิง เจสัน\n' +
+        'เบอร์ฉุกเฉิน: 0834567890\n' +
+        'ห้องพัก: 202\n' +
+        'ระยะเวลาเช่า: 6\n' +
+        'วันเริ่มสัญญา: 2027-03-01\n' +
+        'รูปบัตร: https://bn-sme-production-ap-southeast-1.s3.amazonaws.com/test/id2.png',
+    },
+    { role: 'user', content: 'ยืนยันข้อมูล' },
+  ];
+
+  // Unescaped quotes & JSON array inside quoted value (fails strict JSON.parse!)
+  const rawQuotedArrayBody =
+    '{"action":"botnoiCreateContract","customer_id":"CUST_JSON_B","is_test_data":true,"contract_history":"' +
+    JSON.stringify(historyArrayB) +
+    '"}';
+  assert.throws(() => JSON.parse(rawQuotedArrayBody));
+
+  const resB = env.invokePost(rawQuotedArrayBody, { fmt: 'json' });
+  assert.equal(resB.ok, true);
+  assert.equal(resB.Result, 'Added');
+  assert.equal(resB.room_number, '202');
+  assert.equal(resB.monthly_rent, 4800);
+  assert.equal(resB.start_date, '2027-03-01');
+  assert.equal(resB.end_date, '2027-08-31');
+
+  // Sub-case C: Coerced "[object Object],[object Object]" string must reject cleanly with 400 PDPA error
+  const coercedRes = env.invokePost({
+    action: 'botnoiCreateContract',
+    customer_id: 'CUST_COERCED',
+    is_test_data: true,
+    contract_history: '[object Object],[object Object],[object Object]',
+  }, { fmt: 'json' });
+  assert.equal(coercedRes.ok, false);
+  assert.equal(coercedRes.status, 400);
+  assert.match(coercedRes.message, /pdpa_consent/i);
+});
+
+test('10. extractSlotsFromContractHistory_ strips Markdown bold (**) and backticks from labeled summary lines', () => {
+  const env = createGasMockEnv();
+  const id = makeValidThaiId('110070012345');
+  const history = [
+    { role: 'user', content: 'ยินยอม' },
+    {
+      role: 'assistant',
+      content: [
+        '- **ความยินยอม PDPA:** ยินยอม',
+        '- **คำนำหน้า**: `นาย`',
+        '- **ชื่อ-นามสกุล:** ทดสอบ ระบบบอท',
+        `- **เลขบัตรประชาชน:** \`${id}\``,
+        '- **เบอร์โทร:** 0812345678',
+        '- **อีเมล:** test-md@example.com',
+        '- **ที่อยู่ตามทะเบียนบ้าน**: 168/9 หมู่ 2 ต.สุเทพ อ.เมืองเชียงใหม่ 50200',
+        '- **ผู้ติดต่อฉุกเฉิน:** สมชาย ทดสอบ',
+        '- **เบอร์ฉุกเฉิน:** 0898765432',
+        '- **ห้องพัก:** 201',
+        '- **ระยะเวลาเช่า:** 12 เดือน',
+        '- **วันเริ่มสัญญา:** `2027-01-01`',
+      ].join('\n'),
+    },
+    { role: 'user', content: 'ยืนยันข้อมูล' },
+  ];
+
+  const extracted = env.context.extractSlotsFromContractHistory_(history);
+  assert.equal(extracted.pdpa_consent, 'ยินยอม');
+  assert.equal(extracted.prefix, 'นาย');
+  assert.equal(extracted.full_name, 'ทดสอบ ระบบบอท');
+  assert.equal(extracted.national_id, id);
+  assert.equal(extracted.phone, '0812345678');
+  assert.equal(extracted.email, 'test-md@example.com');
+  assert.equal(extracted.registered_address, '168/9 หมู่ 2 ต.สุเทพ อ.เมืองเชียงใหม่ 50200');
+  assert.equal(extracted.emergency_name, 'สมชาย ทดสอบ');
+  assert.equal(extracted.emergency_phone, '0898765432');
+  assert.equal(extracted.room_number, '201');
+  assert.equal(extracted.lease_months, '12');
+  assert.equal(extracted.start_date, '2027-01-01');
+});

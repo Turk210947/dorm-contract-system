@@ -6,7 +6,8 @@
   "v646_invariants": [
     "ทุก Endpoint ต่อท้ายด้วย &fmt=json และ GAS คืนค่า pure UTF-8 JSON เสมอ (ห้ามใช้ line_payload หรือ response_type: 'object')",
     "GET ใช้เฉพาะ ASCII query params (เช่น customer_id, contract_id, action, fmt=json) เพื่อหลีกเลี่ยง URIError",
-    "POST ใช้ flat UTF-8 JSON body โดยวาง contract_history เป็น KEY สุดท้ายเสมอ",
+    "POST ใช้ flat UTF-8 JSON body โดยวาง contract_history (ค่า <<contract_hist>>, Type: JSON) เป็น KEY สุดท้ายเสมอ",
+    "บน Botnoi v6.46.0 ต้องตั้งค่าพารามิเตอร์ contract_hist เป็น Type: JSON · Can Overwrite (ค่าเริ่มต้น {\"init\":true}) เพื่อป้องกัน Array.toString() แปลงเป็น [object Object]",
     "GAS ใช้ parseLooseJsonBody_() รองรับ raw newline/quote จาก Collect Historical Messages To Parameter",
     "GAS ใช้ cleanBotnoiParam_() ล้างค่า 'null', 'undefined', 'none' และ '<<...>>' ที่ยังไม่ถูกแทนค่าเป็น ''",
     "GAS ใช้ extractSlotsFromContractHistory_() ตัดข้อความหลัง DC-XXXX-XXXX หรือ 'สร้างร่างสัญญาเช่าเรียบร้อยแล้ว' ล่าสุด เพื่อกันข้อมูลสัญญาเก่าปน",
@@ -79,9 +80,9 @@
         "p_image_url": "<<p_image_url>>",
         "last_image_url": "<<last_image_url>>",
         "is_test_data": true,
-        "contract_history": "<<contract_history>>"
+        "contract_history": "<<contract_hist>>"
       },
-      "important_key_order_rule": "MUST place contract_history as the LAST key in the JSON body!",
+      "important_key_order_rule": "MUST place contract_history (value <<contract_hist>>, Type: JSON) as the LAST key in the JSON body!",
       "legacy_structured_request_body_still_supported": {
         "action": "botnoiCreateContract",
         "webhook_secret": "<BOTNOI_WEBHOOK_SECRET>",

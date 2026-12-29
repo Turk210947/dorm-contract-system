@@ -4,7 +4,7 @@
 
 > **ทำไมจึงอัปเกรดเป็น Unified `AI_*` (แทน `DL_*` slot capture)?**
 > - บน Botnoi `v6.46.0` คำสั่ง `<!<<var>>|<<keyword>>!>` ภายในโหนด `Agent Flow` (`DL_*`) ไม่บันทึกค่าลงตัวแปร Runtime สำหรับ `API_*`
-> - สถาปัตยกรรมใหม่ใช้ **Unified `AI_*` Agent** (`AI_Contract`) ร่วมกับ **`Collect Historical Messages To Parameter`** (`contract_history`), Reset-before-entry (`<!<<var>>|null!>`), `&fmt=json` pure JSON, `<<customer_id>>` และ `<<p_image_url>>` เพื่อความแม่นยำ 100% ข้ามทุกช่องทาง (LINE OA, WebChat, Messenger, IG, WhatsApp)
+> - สถาปัตยกรรมใหม่ใช้ **Unified `AI_*` Agent** (`AI_Contract`) ร่วมกับ **`Collect Historical Messages To Parameter`** (`contract_hist`, `Type: JSON · Can Overwrite`), Reset-before-entry (`<!<<var>>|null!>`), `&fmt=json` pure JSON, `<<customer_id>>` และ `<<p_image_url>>` เพื่อความแม่นยำ 100% ข้ามทุกช่องทาง (LINE OA, WebChat, Messenger, IG, WhatsApp)
 > - ไฟล์ Blueprint โฟลว์ 5 ชั้น: [ban-phuttharaksa-dorm-workflow.mmd](../assets/workflow/ban-phuttharaksa-dorm-workflow.mmd)
 
 ---
@@ -29,7 +29,7 @@
 | Parameter Name (`<= 20` chars) | Mode | คำอธิบาย |
 | :--- | :--- | :--- |
 | `Dorm_info` | `Fixed · JSON` | ข้อมูลหอพัก 8 ห้อง อัตราค่าน้ำ/ไฟ กฎระเบียบ ช่องทางติดต่อ (อ้างอิงจาก `DormSettings` และ `Rooms`) |
-| `contract_history` | `Can Overwrite` | เก็บประวัติการสนทนาจาก `AI_Contract > Advance Setting > Collect Historical Messages To Parameter` |
+| `contract_hist` | `Can Overwrite · JSON` | เก็บประวัติการสนทนาแบบ JSON Array จาก `AI_Contract > Advance Setting > Collect Historical Messages To Parameter` (ค่าเริ่มต้น `{"init":true}` — หลีกเลี่ยง `Type: String` ที่แปลง Object เป็น `[object Object]`) |
 | `last_image_url` | `Can Overwrite` | URL รูปบัตรประชาชนล่าสุด (fallback ร่วมกับ `<<p_image_url>>`) |
 | `handoff_reason` | `Can Overwrite` | เหตุผลที่ผู้เช่าขอติดต่อผู้ดูแลใน `AI_Handoff_Admin` |
 
@@ -64,7 +64,7 @@
   "p_image_url": "<<p_image_url>>",
   "last_image_url": "<<last_image_url>>",
   "is_test_data": true,
-  "contract_history": "<<contract_history>>"
+  "contract_history": "<<contract_hist>>"
 }
 ```
 > **ความเข้ากันได้ย้อนหลัง (100% Backwards Compatible)**: GAS ยังคงรองรับ Payload แบบเดิมที่มี `payload: { pdpa_consent, full_name, national_id, ... }` ครบทุกฟิลด์
@@ -102,7 +102,7 @@
   - `Exit Event = ON` (อนุญาตเฉพาะคำสั่ง `{{start}}` ห้ามออกจากโฟลว์เมื่อผู้ใช้พิมพ์คำตอบสั้น เช่น `ใช่`, `ไม่`, `ยินยอม`, `ไม่ยินยอม`, `นาย`, `6`, `12`, เบอร์โทร, วันที่)
 - **4 Agent หลัก** (รายละเอียด Prompt พร้อมคัดลอกวางอยู่ใน `browser_sandbox/references/botnoi_v646_spec.md`):
   1. `AI_Dorm_Info` — ตอบคำถามหอพัก/ราคา/กฎระเบียบจาก `<<Dorm_info>>` และเรียก `API_List_Rooms`
-  2. `AI_Contract` — ตั้งค่า `Advance Setting > Collect Historical Messages To Parameter = contract_history`; ขอความยินยอม PDPA -> เก็บ 12 ฟิลด์ + รูปบัตรประชาชน -> สรุปตามรูปแบบ Labeled lines -> เรียก `API_Create_Contract`
+  2. `AI_Contract` — ตั้งค่า `Advance Setting > Collect Historical Messages To Parameter = contract_hist` (`Type: JSON`); ขอความยินยอม PDPA -> เก็บ 12 ฟิลด์ + รูปบัตรประชาชน -> สรุปตามรูปแบบข้อความธรรมดา Labeled lines (ห้ามใช้ `**` Markdown ตัวหนา) -> หากผู้ใช้ส่งรูปบัตรกลางโฟลว์ (`<<p_image_url>>`) ให้ข้ามไปขั้นตอนที่ 13 ทันทีโดยไม่ถาม PDPA ซ้ำ -> เรียก `API_Create_Contract`
   3. `AI_Contract_Status` — เรียก `API_Check_Status` ด้วย `<<customer_id>>` และแจ้งลิงก์ลงนาม
   4. `AI_Handoff_Admin` — เก็บ `handoff_reason` และแจ้งช่องทางติดต่อ/เวลาทำการของผู้ดูแล
 
@@ -118,12 +118,11 @@
   - `AD_check_status` → `AI_Contract_Status`
   - `AD_handoff_admin` → Reset + `AI_Handoff_Admin`
 - **Reset-Before-Entry Blocks** (ใส่ใน `Text` response ก่อนเข้า Agent ที่เก็บ state):
-  - `<!<<contract_history>>|null!>`
+  - `<!<<contract_hist>>|null!>`
   - `<!<<last_image_url>>|null!>`
   - `<!<<handoff_reason>>|null!>`
-- **การตั้งค่า `mp_image` (รับรูปถ่ายบัตรประชาชนกลางโฟลว์ Step 12 — ห้ามรีเซ็ต `contract_history`!)**:
-  1. `Text` block: `<!<<last_image_url>>|<<p_image_url>>!>` (บันทึก URL รูปภาพล่าสุดลงตัวแปร `last_image_url`)
-  2. `AI agent` block: `AI_Contract`
+- **การตั้งค่า `mp_image` (รับรูปถ่ายบัตรประชาชนกลางโฟลว์ Step 12 — ห้ามรีเซ็ต `contract_hist`!)**:
+  1. `AI agent` block: `AI_Contract` (ใช้ `<<p_image_url>>` โดยตรงภายใน `AI_Contract` เนื่องจาก `<!<<last_image_url>>|<<p_image_url>>!>` ไม่ขยาย nested parameter บน `v6.46.0`)
 - **Default Fallback**: แจ้งขออภัยเป็น TH/EN อย่างสุภาพ พร้อมแนบ `QRP_Main_Menu` เป็น Block สุดท้าย
 
 ---

@@ -56,17 +56,154 @@ function normalizeIsoDateGas_(dateStr) {
 }
 
 /**
- * Extract contract slots from Botnoi's Collect Historical Messages To Parameter text.
+ * Append role-prefixed lines from a single structured chat turn into outLines.
+ * Prefixing every line of a multi-line bot message prevents bot PDPA prompts
+ * containing "หรือไม่ยินยอม" from being parsed as user consent decisions.
+ * @param {*} roleRaw
+ * @param {*} textRaw
+ * @param {string[]} outLines
+ */
+function appendTurnLines_(roleRaw, textRaw, outLines) {
+  var role = String(roleRaw === undefined || roleRaw === null ? '' : roleRaw).trim();
+  var prefix = '';
+  if (/^(user|human|customer|client|ผู้ใช้|ผู้เช่า)$/i.test(role)) {
+    prefix = 'User: ';
+  } else if (/^(assistant|bot|agent|model|ai|system|บอท)$/i.test(role)) {
+    prefix = 'Bot: ';
+  }
+  var text = '';
+  if (Array.isArray(textRaw)) {
+    var joined = [];
+    for (var ti = 0; ti < textRaw.length; ti++) {
+      var part = textRaw[ti];
+      if (typeof part === 'string') {
+        joined.push(part);
+      } else if (part && typeof part === 'object' && part.text !== undefined) {
+        joined.push(String(part.text));
+      }
+    }
+    text = joined.join('\n');
+  } else if (textRaw !== undefined && textRaw !== null) {
+    text = String(textRaw);
+  }
+  if (!text) {
+    return;
+  }
+  var splitLines = text.split(/\r?\n/);
+  for (var li = 0; li < splitLines.length; li++) {
+    var singleLine = splitLines[li].trim();
+    if (singleLine) {
+      outLines.push(prefix + singleLine);
+    }
+  }
+}
+
+/**
+ * Recursively walk a parsed JSON conversation history array/object and emit role-prefixed lines.
+ * @param {*} node
+ * @param {string[]} outLines
+ */
+function walkHistoryNode_(node, outLines) {
+  if (!node) {
+    return;
+  }
+  if (Array.isArray(node)) {
+    for (var i = 0; i < node.length; i++) {
+      walkHistoryNode_(node[i], outLines);
+    }
+    return;
+  }
+  if (typeof node === 'object') {
+    var container = node.messages || node.history || node.turns || node.items || node.data;
+    if (Array.isArray(container)) {
+      walkHistoryNode_(container, outLines);
+      return;
+    }
+    var roleVal =
+      node.role || node.sender || node.speaker || node.author || node.from || node.type || '';
+    var textVal =
+      node.content !== undefined ? node.content :
+      node.message !== undefined ? node.message :
+      node.text !== undefined ? node.text :
+      node.value !== undefined ? node.value :
+      node.reply !== undefined ? node.reply :
+      node.utterance !== undefined ? node.utterance :
+      node.parts !== undefined ? node.parts : '';
+    if (textVal !== '') {
+      appendTurnLines_(roleVal, textVal, outLines);
+    }
+  }
+}
+
+/**
+ * Normalize Botnoi contract_history (plain multiline string, JSON array/object,
+ * stringified JSON array, or loose unescaped-quote JSON array) into role-prefixed text.
+ * Rejects coerced "[object Object],[object Object]" strings to ''.
+ * @param {*} historyInput
+ * @returns {string}
+ */
+function normalizeContractHistoryToText_(historyInput) {
+  if (historyInput === undefined || historyInput === null) {
+    return '';
+  }
+  if (typeof historyInput === 'object') {
+    var objLines = [];
+    walkHistoryNode_(historyInput, objLines);
+    return objLines.join('\n');
+  }
+  var clean = cleanBotnoiParam_(historyInput);
+  if (!clean) {
+    return '';
+  }
+  if (/^(?:\[object Object\],?\s*)+$/i.test(clean)) {
+    return '';
+  }
+  if (clean.charAt(0) === '[' || clean.charAt(0) === '{') {
+    var parsed = null;
+    try {
+      parsed = JSON.parse(clean);
+    } catch (_e1) {
+      try {
+        parsed = JSON.parse(clean.replace(/\r?\n/g, '\\n'));
+      } catch (_e2) {
+        parsed = null;
+      }
+    }
+    if (parsed !== null && typeof parsed === 'object') {
+      var parsedLines = [];
+      walkHistoryNode_(parsed, parsedLines);
+      return parsedLines.join('\n');
+    }
+    // Fallback regex extractor for unescaped-quote JSON-like message arrays
+    var segments = clean.split(/\}\s*,\s*\{/);
+    var fallbackLines = [];
+    for (var si = 0; si < segments.length; si++) {
+      var seg = segments[si];
+      var rMatch = /"(?:role|sender|speaker|author|from|type)"\s*:\s*"([^"]*)"/i.exec(seg);
+      var cMatch = /"(?:content|message|text|value|reply|utterance)"\s*:\s*"([\s\S]*)"\s*[\}\]]?\s*$/i.exec(seg);
+      if (cMatch) {
+        appendTurnLines_(rMatch ? rMatch[1] : '', cMatch[1], fallbackLines);
+      }
+    }
+    if (fallbackLines.length > 0) {
+      return fallbackLines.join('\n');
+    }
+  }
+  return clean;
+}
+
+/**
+ * Extract contract slots from Botnoi's Collect Historical Messages To Parameter text or JSON array.
  * - Turn-boundary slicing: slices strictly AFTER the last occurrence of /DC-\d{4}-\d{4}/g or
  *   'สร้างร่างสัญญาเช่าเรียบร้อยแล้ว' so consecutive contracts never reuse old fields.
  * - Supports both labeled summary lines and natural user turns (mod-11 National ID, Thai phones,
  *   email or '-', rooms 101..303, lease 6/12, ISO dates with BE 25xx->CE conversion, https:// image
  *   URLs, and latest PDPA consent choice).
- * @param {string} historyText
+ * @param {*} historyText
  * @returns {Object}
  */
 function extractSlotsFromContractHistory_(historyText) {
-  var raw = cleanBotnoiParam_(historyText);
+  var raw = normalizeContractHistoryToText_(historyText);
   if (!raw) {
     return {};
   }
@@ -108,7 +245,7 @@ function extractSlotsFromContractHistory_(historyText) {
     var isUserTurn = /^(user|ผู้ใช้|ผู้เช่า|customer)\s*[:：]/i.test(line);
     var isBotTurn = /^(bot|assistant|agent|บอท|ai)\s*[:：]/i.test(line);
     var content = line.replace(/^(user|ผู้ใช้|ผู้เช่า|customer|bot|assistant|agent|บอท|ai)\s*[:：]\s*/i, '');
-    content = content.replace(/^[-*•]\s*/, '').trim();
+    content = content.replace(/^[-*•]\s*/, '').replace(/\*\*/g, '').replace(/`/g, '').trim();
 
     // Skip leftover footer lines from the prior contract's confirmation message
     var isOldFooterLine =
@@ -414,9 +551,8 @@ function handleBotnoiCreateContract(payload, queryWebhookSecret) {
     }
   }
 
-  // Extract fallback slots from Botnoi v6.46.0 contract_history (with turn-boundary slicing)
-  var rawHistory = cleanBotnoiParam_(data.contract_history);
-  var extractedHistory = extractSlotsFromContractHistory_(rawHistory);
+  // Extract fallback slots from Botnoi v6.46.0 contract_history (supports both String & Type:JSON arrays)
+  var extractedHistory = extractSlotsFromContractHistory_(data.contract_history);
 
   // 2. Enforce PDPA consent (clean explicit value first; otherwise fall back to contract_history)
   var explicitConsent =

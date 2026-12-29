@@ -27,7 +27,33 @@ function parseLooseJsonBody_(rawBody) {
 
     var keyMatch = /"contract_history"\s*:\s*"/.exec(text);
     if (!keyMatch) {
-      throw strictErr;
+      // Handle unquoted trailing JSON array/object with raw newlines
+      var rawKeyMatch = /"contract_history"\s*:\s*([\[{])/.exec(text);
+      if (!rawKeyMatch) {
+        throw strictErr;
+      }
+      var rkStart = rawKeyMatch.index;
+      var rvStart = rkStart + rawKeyMatch[0].length - 1;
+      var lastBrace = text.lastIndexOf('}');
+      if (lastBrace <= rvStart) {
+        throw strictErr;
+      }
+      var rawJsonSlice = text.substring(rvStart, lastBrace).replace(/,\s*$/, '').trim();
+      var prefixRaw = text.substring(0, rkStart).replace(/,\s*$/, '');
+      var baseObj = /^\s*\{\s*$/.test(prefixRaw) ? {} : JSON.parse(prefixRaw + '}');
+      if (!baseObj || typeof baseObj !== 'object' || Array.isArray(baseObj)) {
+        throw strictErr;
+      }
+      try {
+        baseObj.contract_history = JSON.parse(rawJsonSlice);
+      } catch (_e1) {
+        try {
+          baseObj.contract_history = JSON.parse(rawJsonSlice.replace(/\r?\n/g, '\\n'));
+        } catch (_e2) {
+          baseObj.contract_history = rawJsonSlice;
+        }
+      }
+      return baseObj;
     }
 
     var keyStart = keyMatch.index;
@@ -53,15 +79,32 @@ function parseLooseJsonBody_(rawBody) {
     }
 
     var rawHistory = text.substring(valueStart, cursor);
-    // Unescape common JSON escape sequences in a single pass so literal newlines/quotes survive
-    var decodedHistory = rawHistory.replace(/\\([nrt"\\])/g, function (_m, ch) {
-      if (ch === 'n') return '\n';
-      if (ch === 'r') return '\r';
-      if (ch === 't') return '\t';
-      if (ch === '"') return '"';
-      if (ch === '\\') return '\\';
-      return ch;
-    });
+    var parsedHistory = null;
+    var trimmedHistory = rawHistory.trim();
+    if (trimmedHistory.charAt(0) === '[' || trimmedHistory.charAt(0) === '{') {
+      try {
+        parsedHistory = JSON.parse(trimmedHistory);
+      } catch (_arrErr1) {
+        try {
+          parsedHistory = JSON.parse(trimmedHistory.replace(/\r?\n/g, '\\n'));
+        } catch (_arrErr2) {
+          parsedHistory = null;
+        }
+      }
+    }
+
+    // Unescape common JSON escape sequences when value is plain text (not already parsed JSON)
+    var decodedHistory =
+      parsedHistory !== null
+        ? parsedHistory
+        : rawHistory.replace(/\\([nrt"\\])/g, function (_m, ch) {
+            if (ch === 'n') return '\n';
+            if (ch === 'r') return '\r';
+            if (ch === 't') return '\t';
+            if (ch === '"') return '"';
+            if (ch === '\\') return '\\';
+            return ch;
+          });
 
     // Rebuild the prefix JSON object containing all keys before "contract_history"
     var prefix = text.substring(0, keyStart).replace(/,\s*$/, '');

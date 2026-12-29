@@ -20,7 +20,7 @@
   },
   "global_parameters": [
     { "name": "Dorm_info", "mode": "Fixed · JSON", "purpose": "Static dorm profile, 8 rooms pricing, utility rates, rules, and contact info" },
-    { "name": "contract_history", "mode": "Can Overwrite", "purpose": "Populated by AI_Contract Collect Historical Messages To Parameter" },
+    { "name": "contract_hist", "mode": "Can Overwrite · JSON", "initial_value": "{\"init\":true}", "purpose": "Populated by AI_Contract Collect Historical Messages To Parameter (Type: JSON avoids [object Object] string coercion on v6.46.0)" },
     { "name": "last_image_url", "mode": "Can Overwrite", "purpose": "Fallback ID card image URL alongside <<p_image_url>>" },
     { "name": "handoff_reason", "mode": "Can Overwrite", "purpose": "Captures user inquiry reason for AI_Handoff_Admin" }
   ],
@@ -34,7 +34,7 @@
     "p_datetime"
   ],
   "reset_before_entry_blocks": [
-    "<!<<contract_history>>|null!>",
+    "<!<<contract_hist>>|null!>",
     "<!<<last_image_url>>|null!>",
     "<!<<handoff_reason>>|null!>"
   ],
@@ -105,8 +105,12 @@
       "name": "AI_Contract",
       "greetings_message": "OFF",
       "exit_event": "ON",
-      "collect_historical_messages_to_parameter": "contract_history",
-      "uses_parameters": ["Dorm_info", "contract_history", "last_image_url", "p_image_url", "customer_id"],
+      "collect_historical_messages_to_parameter": "contract_hist",
+      "uses_parameters": ["Dorm_info", "contract_hist", "last_image_url", "p_image_url", "customer_id"],
+      "instruction_rules": [
+        "Mid-flow image upload (<<p_image_url>>): jump directly to Step 13 summary without re-asking PDPA or prior fields",
+        "Step 13 summary MUST use plain un-bolded label: value lines (no ** Markdown) so GAS extracts all fields cleanly"
+      ],
       "uses_apis": ["API_List_Rooms", "API_Create_Contract"],
       "uses_objects": ["QRP_PDPA_Consent", "QRP_Prefix", "QRP_Lease_Months", "QRP_Confirm_Contract", "QRP_Main_Menu"]
     },
@@ -138,8 +142,8 @@
     ],
     "string_matching_intents": [
       { "name": "start", "target": "QRP_Main_Menu" },
-      { "name": "SM_Start_Contract", "resets": ["<!<<contract_history>>|null!>", "<!<<last_image_url>>|null!>"], "target": "AI_Contract" },
-      { "name": "mp_image", "captures": ["<!<<last_image_url>>|<<p_image_url>>!>"], "resets": [], "target": "AI_Contract" },
+      { "name": "SM_Start_Contract", "resets": ["<!<<contract_hist>>|null!>", "<!<<last_image_url>>|null!>"], "target": "AI_Contract" },
+      { "name": "mp_image", "captures": [], "resets": [], "target": "AI_Contract" },
       { "name": "SM_Check_Rooms", "target": "AI_Dorm_Info" },
       { "name": "SM_Dorm_Info", "target": "AI_Dorm_Info" },
       { "name": "SM_Check_Status", "target": "AI_Contract_Status" },
