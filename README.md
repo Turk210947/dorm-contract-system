@@ -1,7 +1,7 @@
 # ระบบรวบรวมข้อมูลผู้เช่าและออกสัญญาเช่าหอพักอัตโนมัติ (IS 662110063)
 
 > **Thai Title:** การพัฒนาระบบรวบรวมข้อมูลผู้เช่าและออกสัญญาอัตโนมัติผ่านแชทบอทและเว็บแอปพลิเคชันสำหรับธุรกิจหอพัก  
-> **English Title:** Automated Tenant Information Collection and Lease Contract Generation System via Chatbot and Web Application for Dormitory Business  
+> **English Title:** Development of Tenant Data Collection and Automated Contract Generation System via Chatbot and Web Application for Dormitory Management  
 > **ผู้จัดทำ:** นาย นัฏฐวัฒน์ ถาดทอง (รหัสนักศึกษา 662110063) — หลักสูตรการจัดการสมัยใหม่และเทคโนโลยีสารสนเทศ (MMIT) วิทยาลัยศิลปะ สื่อ และเทคโนโลยี มหาวิทยาลัยเชียงใหม่
 
 ---

@@ -24,6 +24,16 @@
     { "name": "last_image_url", "mode": "Can Overwrite", "purpose": "Fallback ID card image URL alongside <<p_image_url>>" },
     { "name": "handoff_reason", "mode": "Can Overwrite", "purpose": "Captures user inquiry reason for AI_Handoff_Admin" }
   ],
+  "removed_legacy_parameters": [
+    { "name": "contract_history", "type": "String", "note": "Removed in live Botnoi v6.46.0; replaced by contract_hist (Type: JSON). API_Create_Contract POST body still uses JSON key \"contract_history\": \"<<contract_hist>>\" as the LAST key." }
+  ],
+  "shared_personality_rules": [
+    "Rule 1 (Auto-match TH/EN): Match user's active language per turn (Thai polite ครับ / English polite)",
+    "Rule 2 (Anti-Greeting Mid-Flow): Never emit greeting openers mid-flow",
+    "Rule 3 (Grounded Facts Only): Use <<Dorm_info>> and API_* responses exclusively",
+    "Rule 4 (PDPA Safety): Never reveal full National ID after save or other tenants' data",
+    "Rule 5 (Single-Bubble Anti-Duplicate): Reply in 1 concise bubble with no repeated sentences or blank-line bubble splits; call each API_* at most 1 time per turn; on error, report reply_text once and wait for user input"
+  ],
   "live_system_parameters_used": [
     "customer_id",
     "p_image_url",
@@ -67,11 +77,31 @@
   ],
   "objects": {
     "quick_replies": [
-      { "name": "QRP_Main_Menu", "buttons": ["เริ่มทำสัญญาเช่า", "เช็คห้องว่าง", "ตรวจสอบสถานะสัญญา", "ติดต่อผู้ดูแล"] },
-      { "name": "QRP_PDPA_Consent", "buttons": ["ยินยอม", "ไม่ยินยอม"] },
-      { "name": "QRP_Prefix", "buttons": ["นาย", "นาง", "นางสาว"] },
-      { "name": "QRP_Lease_Months", "buttons": ["6 เดือน", "12 เดือน"] },
-      { "name": "QRP_Confirm_Contract", "buttons": ["ยืนยันข้อมูล", "แก้ไขข้อมูล"] }
+      {
+        "name": "QRP_Main_Menu",
+        "title": "หอพักบ้านพุทธรักษา เชียงใหม่ — เลือกบริการที่ต้องการครับ / Choose a service",
+        "buttons": ["เริ่มทำสัญญาเช่า", "เช็คห้องว่าง", "ตรวจสอบสถานะสัญญา", "ติดต่อผู้ดูแล"]
+      },
+      {
+        "name": "QRP_PDPA_Consent",
+        "title": "ขอความยินยอมตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA): หอพักบ้านพุทธรักษา เชียงใหม่ ขอรวบรวมข้อมูลส่วนตัวและรูปถ่ายบัตรประชาชนเพื่อจัดทำสัญญาเช่าที่พักอาศัยเท่านั้น โดยปิดบังเลขบัตรประชาชนในหน้ารายการ (1-XXXX-XXXXX-12-3) เก็บรูปบัตรใน Private Drive พร้อม Audit Log และลบข้อมูลทดสอบภายใน 30 วันหลังเสร็จสิ้นการประเมิน ท่านยินยอมให้เก็บและใช้ข้อมูลดังกล่าวหรือไม่ครับ?",
+        "buttons": ["ยินยอม", "ไม่ยินยอม"]
+      },
+      {
+        "name": "QRP_Prefix",
+        "title": "กรุณาเลือกคำนำหน้าชื่อครับ",
+        "buttons": ["นาย", "นาง", "นางสาว"]
+      },
+      {
+        "name": "QRP_Lease_Months",
+        "title": "กรุณาเลือกระยะเวลาเช่าครับ",
+        "buttons": ["6 เดือน", "12 เดือน"]
+      },
+      {
+        "name": "QRP_Confirm_Contract",
+        "title": "ตรวจสอบข้อมูลด้านบนถูกต้องหรือไม่ครับ?",
+        "buttons": ["ยืนยันข้อมูล", "แก้ไขข้อมูล"]
+      }
     ],
     "flex_messages": [
       { "name": "FX_PDPA_Consent", "channel": "LINE only", "max_size": "30 KB" },
@@ -141,7 +171,7 @@
       { "name": "AD_handoff_admin", "redirect_via": "Objects -> Intent", "target": "SM_Handoff_Admin" }
     ],
     "string_matching_intents": [
-      { "name": "start", "target": "QRP_Main_Menu" },
+      { "name": "start", "blocks": ["Quick reply Response: QRP_Main_Menu"], "block_count": 1, "note": "Single block only — removed duplicate welcome text block", "target": "QRP_Main_Menu" },
       { "name": "SM_Start_Contract", "resets": ["<!<<contract_hist>>|null!>", "<!<<last_image_url>>|null!>"], "target": "AI_Contract" },
       { "name": "mp_image", "captures": [], "resets": [], "target": "AI_Contract" },
       { "name": "SM_Check_Rooms", "target": "AI_Dorm_Info" },
@@ -150,7 +180,7 @@
       { "name": "SM_Handoff_Admin", "resets": ["<!<<handoff_reason>>|null!>"], "target": "AI_Handoff_Admin" }
     ],
     "default_fallback": {
-      "message": "ขออภัยครับ ระบบยังไม่เข้าใจคำถาม กรุณาเลือกเมนูที่ต้องการด้านล่างครับ / Sorry, I didn't understand that. Please choose a menu option below.",
+      "message": "ขออภัยครับ ระบบยังไม่เข้าใจข้อความนี้ / Sorry, I didn't understand that.",
       "last_block": "QRP_Main_Menu"
     }
   },
